@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Twilight Corrupter", "Duskwood")
 
 module.revision = 30087
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"creatureofnightmare", "soulcorruption", "swellofsouls", "bosskill"}
 module.zonename = {
@@ -26,14 +27,10 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 		--MC, 1 person, 30sec duration, then 8sec CD
-	trigger_creatureOfNightmare = "(.+) is afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
-	trigger_creatureOfNightmareYou = "You are afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_creatureOfNightmareFade = "Creature of Nightmare fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_creatureOfNightmareAfflic = " MC",
 	bar_creatureOfNightmareCd = "MC CD",
 	
 		--AoE, 40yd, 15sec DoT + knockback, cd is min20 max30sec
-	trigger_soulCorruption = "afflicted by Soul Corruption.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	bar_soulCorruptionCd = "Soul Corruption CD",
 	bar_soulCorruptionSoon = "Soul Corruption Soon...",
 	
@@ -62,14 +59,10 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	
 		--MC, 1 person, 30sec duration, then 8sec CD
-	trigger_creatureOfNightmare = "(.+) is afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
-	trigger_creatureOfNightmareYou = "You are afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_creatureOfNightmareFade = "Creature of Nightmare fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_creatureOfNightmareAfflic = " 精神控制",
     bar_creatureOfNightmareCd = "精神控制 CD",
 	
 		--AoE, 40yd, 15sec DoT + knockback, cd is min20 max30sec
-	trigger_soulCorruption = "afflicted by Soul Corruption.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_soulCorruptionCd = "灵魂腐蚀 CD",
     bar_soulCorruptionSoon = "灵魂腐蚀 即将到来...",
 	
@@ -111,15 +104,12 @@ local swellOfSoulsAmount = 0
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_creatureOfNightmareYou, trigger_soulCorruption
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_creatureOfNightmare, trigger_soulCorruption
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_creatureOfNightmare, trigger_soulCorruption
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Creature of Nightmare", "CreatureOfNightmareEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Creature of Nightmare", "CreatureOfNightmareFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Soul Corruption", "SoulCorruptionEvent")
+	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE", "Event")--trigger_creatureOfNightmare
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_creatureOfNightmareFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_creatureOfNightmareFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_creatureOfNightmareFade
 	
 	
 	self:ThrottleSync(5, syncName.creatureOfNightmare)
@@ -130,8 +120,6 @@ end
 
 function module:OnSetup()
 	self.started = nil
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")--swellOfSouls counter
-	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH")--swellOfSouls counter
 end
 
 function module:OnEngage()
@@ -147,28 +135,11 @@ end
 function module:OnDisengage()
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	BigWigs:CheckForBossDeath(msg, self)
-	
-	if string.find(msg, L["subStringDead"]) then
-		--this is for removing MC bar if someone dies
-		local _,_, deadPlayer, _ = string.find(msg, L["subStringDead"])
-		self:Sync(syncName.creatureOfNightmareFade .. " " .. deadPlayer)
-		
-		--this is for counting deads for AP buff
-		if GetNumRaidMembers() > 0 then
-			self:CountDeads()
-		end
-	end
-end
-
-function module:CHAT_MSG_COMBAT_FRIENDLY_DEATH(msg)
-	if string.find(msg, L["subStringDead"]) then
-		--this is for removing MC bar if someone dies
-		local _,_, deadPlayer, _ = string.find(msg, L["subStringDead"])
-		self:Sync(syncName.creatureOfNightmareFade .. " " .. deadPlayer)
-		
-		--this is for counting deads for AP buff
+-- UNIT_DIED: a death clears that player's Creature of Nightmare bar and counts towards Swell of Souls
+-- (the Corrupter's own death comes from the core)
+function module:UnitDied(ev)
+	if ev.destName then
+		self:Sync(syncName.creatureOfNightmareFade .. " " .. ev.destName)
 		if GetNumRaidMembers() > 0 then
 			self:CountDeads()
 		end
@@ -189,21 +160,21 @@ function module:CountDeads()
 	end
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_creatureOfNightmare"]) then
-		local _,_, targetMc, _ = string.find(msg, L["trigger_creatureOfNightmare"])
-		self:Sync(syncName.creatureOfNightmare .. " " .. targetMc)
-		
-	elseif string.find(msg, L["trigger_creatureOfNightmareYou"]) then
-		self:Sync(syncName.creatureOfNightmare .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_creatureOfNightmareFade"]) then
-		local _,_, targetMcFade, _ = string.find(msg, L["trigger_creatureOfNightmareFade"])
-		if targetMcFade == "you" then targetMcFade = UnitName("Player") end
-		self:Sync(syncName.creatureOfNightmareFade .. " " .. targetMcFade)
-		
-		
-	elseif string.find(msg, L["trigger_soulCorruption"]) then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:CreatureOfNightmareEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.creatureOfNightmare .. " " .. ev.destName)
+	end
+end
+
+function module:CreatureOfNightmareFadeEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.creatureOfNightmareFade .. " " .. ev.destName)
+	end
+end
+
+function module:SoulCorruptionEvent(ev)
+	if BigWigs:IsGroupMember(ev.destFlags) then
 		self:Sync(syncName.soulCorruption)
 	end
 end

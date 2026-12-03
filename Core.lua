@@ -1392,6 +1392,84 @@ function BigWigs:PlayerClass()
 	return class
 end
 
+-- A unit token for a living unit with this name, found without changing anyone's target: your target,
+-- the 8 raid marks, the nameplates (ClassicAPI tokens), then raid members' targets. nil if none is in view.
+-- The token can be passed to any Unit function, SetRaidTarget included, and chained ("mark8target").
+function BigWigs:FindUnit(name)
+	if not name then
+		return nil
+	end
+	local token = "target"
+	if UnitName(token) == name and not UnitIsDead(token) then
+		return token
+	end
+	for i = 1, 8 do
+		token = "mark" .. i
+		if UnitName(token) == name and not UnitIsDead(token) then
+			return token
+		end
+	end
+	for i = 1, 40 do
+		token = "nameplate" .. i
+		if UnitName(token) == name and not UnitIsDead(token) then
+			return token
+		end
+	end
+	for i = 1, GetNumRaidMembers() do
+		token = "raid" .. i .. "target"
+		if UnitName(token) == name and not UnitIsDead(token) then
+			return token
+		end
+	end
+	return nil
+end
+
+-- The name of whoever the unit with this name is targeting (for a boss: usually its tank), or nil.
+function BigWigs:TargetOf(name)
+	local token = self:FindUnit(name)
+	return token and UnitName(token .. "target")
+end
+
+-- Puts a raid mark on the unit with this name (raid leader or officer only). Raid members are found by
+-- name; anything else through FindUnit. Only when no token shows it does this fall back to the old way:
+-- target it by name, mark, then return to the previous target (not for rogues and druids, whose
+-- stealth or form a target swap can break).
+function BigWigs:MarkUnit(name, mark)
+	if not name or not (IsRaidLeader() or IsRaidOfficer()) then
+		return
+	end
+	for i = 1, GetNumRaidMembers() do
+		if UnitName("raid" .. i) == name then
+			SetRaidTarget("raid" .. i, mark)
+			return
+		end
+	end
+	local token = self:FindUnit(name)
+	if token then
+		SetRaidTarget(token, mark)
+		return
+	end
+	local class = self:PlayerClass()
+	if class == "ROGUE" or class == "DRUID" then
+		return
+	end
+	local attacking = PlayerFrame and PlayerFrame.inCombat
+	TargetByName(name, true)
+	if UnitName("target") == name then
+		SetRaidTarget("target", mark)
+	end
+	TargetLastTarget()
+	if attacking then
+		AttackTarget()
+	end
+end
+
+-- True when the unit with this name is in view and targeting you.
+function BigWigs:IsTargetingMe(name)
+	local token = self:FindUnit(name)
+	return token ~= nil and UnitIsUnit(token .. "target", "player")
+end
+
 -- The raid mark (1 star ... 8 skull) from a sourceRaidFlags or destRaidFlags value, or nil.
 function BigWigs:RaidFlagsToMark(flags)
 	if not flags or flags == 0 then

@@ -123,7 +123,7 @@ end
 -- Terrifying Presence stacks on you while Howlfang is on you
 function module:TerrifyingPresenceEvent(ev)
 	if ev.amount and ev.destGUID and ev.destGUID == UnitGUID("player") then
-		if UnitName("target") == self.translatedName and UnitName("targettarget") == UnitName("Player") then
+		if BigWigs:IsTargetingMe(self.translatedName) then
 			self:Sync(syncName.terrifyingPresence2 .. " " .. UnitName("Player") .. " " .. ev.amount)
 		end
 	end

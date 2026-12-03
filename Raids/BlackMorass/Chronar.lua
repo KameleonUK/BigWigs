@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Chronar", "The Black Morass")
 
 module.revision = 30029
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"reflect", "ms", "enrage", "bosskill"}
 module.zonename = {
@@ -26,17 +27,11 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_engage = "It seems we have visitors. You should not have come here mortals, now I will ensure that you will not leave.",--CHAT_MSG_MONSTER_YELL
 	
-	trigger_reflect = "Chronar gains Reflection.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_reflectFade = "Reflection fades from Chronar.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_reflect = "Spell Reflect",
 	msg_reflect = "Chronar is reflecting Spells!",
 	
-	trigger_msOther = "(.+) is afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_msYou = "You are afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_msFade = "Mortal Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_ms = " Mortal Strike",
 	
-	trigger_enrage = "Chronar gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS",
 	msg_enrage = "Enrage!",
 } end )
 
@@ -60,17 +55,11 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_engage = "It seems we have visitors. You should not have come here mortals, now I will ensure that you will not leave.",--CHAT_MSG_MONSTER_YELL
     
-    trigger_reflect = "Chronar gains Reflection.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-    trigger_reflectFade = "Reflection fades from Chronar.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_reflect = "法术反射",
     msg_reflect = "克罗纳尔正在反射法术！",
     
-    trigger_msOther = "(.+) is afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_msYou = "You are afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_msFade = "Mortal Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_ms = "致死打击",
     
-    trigger_enrage = "Chronar gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS",
     msg_enrage = "激怒！",
     you = "you",
 } end )
@@ -99,15 +88,13 @@ local syncName = {
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_msYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_msOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_msOther
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Reflection", "ReflectionEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Reflection", "ReflectionFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Mortal Strike", "MortalStrikeEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Mortal Strike", "MortalStrikeFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Enrage", "EnrageEvent")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_msFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_msFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_msFade
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_reflect, trigger_enrage
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage
 	
@@ -134,26 +121,33 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	end
 end
 
-function module:Event(msg)
-	if msg == L["trigger_reflect"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:ReflectionEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.reflect)
-	elseif msg == L["trigger_reflectFade"] then
+	end
+end
+
+function module:ReflectionFadeEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.reflectFade)
-		
-	elseif string.find(msg, L["trigger_msYou"]) then
-		self:Sync(syncName.ms .. " " .. UnitName("Player"))
-	
-	elseif string.find(msg, L["trigger_msOther"]) then
-		local _,_, msPlayer, _ = string.find(msg, L["trigger_msOther"])
-		self:Sync(syncName.ms .. " " .. msPlayer)
-	
-	elseif string.find(msg, L["trigger_msFade"]) then
-		local _,_, msFadePlayer, _ = string.find(msg, L["trigger_msFade"])
-		if msFadePlayer == "you" then msFadePlayer = UnitName("Player") end
-		self:Sync(syncName.msFade .. " " .. msFadePlayer)
-		
-		
-	elseif msg == L["trigger_enrage"] then
+	end
+end
+
+function module:MortalStrikeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.ms .. " " .. ev.destName)
+	end
+end
+
+function module:MortalStrikeFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.msFade .. " " .. ev.destName)
+	end
+end
+
+function module:EnrageEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.enrage)
 	end
 end

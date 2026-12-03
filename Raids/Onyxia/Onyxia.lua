@@ -6,6 +6,7 @@
 local module, L = BigWigs:ModuleDeclaration("Onyxia", "Onyxia's Lair")
 
 module.revision = 20004 -- To be overridden by the module!
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName -- string or table {boss, add1, add2}
 module.toggleoptions = {"flamebreath", "deepbreath", "wingbuffet", "fireball", "phase", "onyfear", "bosskill"}
 module.zonename = {
@@ -49,13 +50,8 @@ L:RegisterTranslations("zhCN", function() return {
     onyfear_desc = "第三阶段低沉咆哮时进行警告",
 
     deepbreath_trigger = "深吸了一口气",
-    flamebreath_trigger = "奥妮克希亚开始施放火息术。",
-    wingbuffet_trigger = "奥妮克希亚开始施放龙翼攻击。",
-    fireball_trigger = "奥妮克希亚开始施放火球术。",
     phase2_trigger = "从上面把你们",
     phase3_trigger = "看来你还需要再上一课",
-    fear_trigger = "奥妮克希亚开始施放低沉咆哮。",
-    fear_over_trigger = "低沉咆哮" ,
 
     warn1 = "深呼吸即将到来！",
     phase1text = "第一阶段",
@@ -127,13 +123,8 @@ L:RegisterTranslations("enUS", function() return {
 	onyfear_desc = "Warn for Bellowing Roar in phase 3.",
 
 	deepbreath_trigger = "takes in a deep breath",
-	flamebreath_trigger = "Onyxia begins to cast Flame Breath.",
-	wingbuffet_trigger = "Onyxia begins to cast Wing Buffet.",
-	fireball_trigger = "Onyxia begins to cast Fireball.",
 	phase2_trigger = "from above",
 	phase3_trigger = "It seems you'll need another lesson",
-	fear_trigger = "Onyxia begins to cast Bellowing Roar.",
-	fear_over_trigger = "Bellowing Roar",
 
 	warn1 = "Deep Breath incoming!",
 	phase1text = "Phase 1",
@@ -177,13 +168,8 @@ L:RegisterTranslations("esES", function() return {
 	onyfear_desc = "Avisa para Clamor bramante en fase 3.",
 
 	deepbreath_trigger = "takes in a deep breath",
-	flamebreath_trigger = "Onyxia comienza a lanzar Aliento de llamarada.",
-	wingbuffet_trigger = "Onyxia comienza a lanzar Festín de alas.",
-	fireball_trigger = "Onyxia comienza a lanzar Bola de Fuego.",
 	phase2_trigger = "de encima",
 	phase3_trigger = "It seems you'll need another lesson",
-	fear_trigger = "Onyxia comienza a lanzar Clamor bramante.",
-	fear_over_trigger = "Clamor bramante",
 
 	warn1 = "¡Respiración entrante!",
 	phase1text = "Fase 1",
@@ -227,11 +213,6 @@ L:RegisterTranslations("deDE", function() return {
 	onyfear_desc = "Warne vor Dr\195\182hnendes Gebr\195\188ll in Phase 3.",
 
 	deepbreath_trigger = "holt tief Luft",
-	flamebreath_trigger = "Onyxia beginnt Flammenatem zu wirken.",
-	wingbuffet_trigger = "Onyxia beginnt Fl\195\188gelsto\195\159 zu wirken.",
-	fireball_trigger = "Onyxia beginnt Feuerball zu wirken.",
-	fear_trigger = "Onyxia beginnt Dr\195\182hnendes Gebr\195\188ll zu wirken.",
-	fear_over_trigger = "Dr\195\182hnendes Gebr\195\188ll",
 	phase2_trigger = "from above",
 	phase3_trigger = "Es scheint, als wenn Ihr eine weitere Lektion braucht",
 
@@ -261,9 +242,12 @@ module:RegisterYellEngage(L["engage_trigger"])
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_RAID_BOSS_EMOTE")
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE")
+	self:RegisterCombatLog("SPELL_CAST_START", "Bellowing Roar", "FearEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Flame Breath", "FlameBreathEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Wing Buffet", "WingBuffetEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Fireball", "FireballEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Bellowing Roar", "FearFadeEvent")
 	self:RegisterEvent("UNIT_HEALTH")
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF")
 
 	self:ThrottleSync(10, syncName.deepbreath)
 	self:ThrottleSync(10, syncName.phase2)
@@ -323,20 +307,35 @@ function module:UNIT_HEALTH(arg1) --temporary workaround until Phase2 yell gets 
 end
 end
 
-function module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE(msg)
-	if msg == L["fear_trigger"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:FearEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.fear)
-	elseif msg == L["flamebreath_trigger"] then
+	end
+end
+
+function module:FlameBreathEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.flamebreath)
-	elseif msg == L["wingbuffet_trigger"] and self.db.profile.wingbuffet then -- made local because 1s cast, with sync it would not be very accurate
+	end
+end
+
+-- local, not synced: a 1s cast
+function module:WingBuffetEvent(ev)
+	if ev.sourceName == self.translatedName and self.db.profile.wingbuffet then
 		self:Bar(L["wingbuffet_cast"], timer.wingbuffet, icon.wingbuffet, true, "yellow")
-	elseif msg == L["fireball_trigger"] then
+	end
+end
+
+function module:FireballEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.fireball)
 	end
 end
 
-function module:CHAT_MSG_SPELL_AURA_GONE_SELF(msg)
-	if string.find(msg, L["fear_over_trigger"]) then
+-- your fear wearing off
+function module:FearFadeEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:RemoveWarningSign(icon.fear)
 	end
 end

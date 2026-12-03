@@ -143,9 +143,11 @@ function module:OnDisengage()
 end
 
 function module:BroodlordTarget()
-	if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		if UnitName("Target") == "Broodlord Lashlayer" then
-			SetRaidTarget("TargetTarget",8)
+	-- the boss's target (its tank) gets the mark, read from any token that shows the boss
+	if IsRaidLeader() or IsRaidOfficer() then
+		local token = BigWigs:FindUnit("Broodlord Lashlayer")
+		if token and UnitExists(token .. "target") and GetRaidTargetIndex(token .. "target") ~= 8 then
+			SetRaidTarget(token .. "target", 8)
 		end
 	end
 end

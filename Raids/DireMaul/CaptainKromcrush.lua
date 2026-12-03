@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Captain Kromcrush", "Dire Maul")
 
 module.revision = 30002
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"retaliation", "adds", "fear", "bosskill"}
 module.zonename = {
@@ -24,18 +25,13 @@ L:RegisterTranslations("enUS", function() return {
 	fear_name = "Fear warnings",
 	fear_desc = "Fear timer bars",
 	
-	fearTrigger = "afflicted by Intimidating Shout",
-	fearTrigger2 = "Intimidating Shout fail",
 	fearMessage = "Feared",
 	fearBar = "Fear CD",
 	
-	retaliationUpTrigger = "Captain Kromcrush gains Retaliation",
 	retaliationUpMessage = "Retaliation! Stop damage!",
 	
-	retaliationDownTrigger = "Retaliation fades from Captain Kromcrush",
 	retaliationDownMessage = "Retaliation faded! Go!",
 	
-	retaliationHurtTrigger = "Captain Kromcrush's Retaliation hits you for",
 	retaliationHurtMessage = "I'm an idiot taking damage from Retaliation",
 	
 	addsTrigger = "Help me crush these punys",
@@ -60,18 +56,13 @@ L:RegisterTranslations("zhCN", function() return {
     fear_name = "恐惧警告",
     fear_desc = "恐惧计时条",
 
-    fearTrigger = "afflicted by Intimidating Shout",
-    fearTrigger2 = "Intimidating Shout fail",
     fearMessage = "被恐惧",
     fearBar = "恐惧冷却",
 
-    retaliationUpTrigger = "Captain Kromcrush gains Retaliation",
     retaliationUpMessage = "反击风暴！停止输出！",
 
-    retaliationDownTrigger = "Retaliation fades from Captain Kromcrush",
     retaliationDownMessage = "反击风暴结束！上！",
 
-    retaliationHurtTrigger = "Captain Kromcrush's Retaliation hits you for",
     retaliationHurtMessage = "我是个白痴，被反击风暴伤害到了",
 
     addsTrigger = "Help me crush these punys",
@@ -98,16 +89,13 @@ local _, playerClass = UnitClass("player")
 local lastFear = 0
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")
+	self:RegisterCombatLog({"SPELL_AURA_APPLIED", "SPELL_MISSED"}, "Intimidating Shout", "FearEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Retaliation", "RetaliationEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Retaliation", "RetaliationFadeEvent")
+	self:RegisterCombatLog("SPELL_DAMAGE", "Retaliation", "RetaliationHitEvent")
 	
-	self:RegisterEvent("CHAT_MSG_MONSTER_YELL", "Event")
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL", "YellEvent")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")
 end
 
 function module:OnSetup()
@@ -129,20 +117,33 @@ function module:OnDisengage()
 
 end
 
-function module:Event(msg)
-	if string.find(msg, L["fearTrigger"]) or string.find(msg, L["fearTrigger2"]) then
-		self:Fear()
-	end
+function module:YellEvent(msg)
 	if string.find(msg, L["addsTrigger"]) then
 		self:AddsUp()
 	end
-	if string.find(msg, L["retaliationUpTrigger"]) then
+end
+
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:FearEvent(ev)
+	if ev.sourceName == self.translatedName or (ev.subevent == "SPELL_AURA_APPLIED" and BigWigs:IsGroupMember(ev.destFlags)) then
+		self:Fear()
+	end
+end
+
+function module:RetaliationEvent(ev)
+	if ev.destName == self.translatedName then
 		self:RetaliationUp()
 	end
-	if string.find(msg, L["retaliationDownTrigger"]) then
+end
+
+function module:RetaliationFadeEvent(ev)
+	if ev.destName == self.translatedName then
 		self:RetaliationDown()
 	end
-	if string.find(msg, L["retaliationHurtTrigger"]) then
+end
+
+function module:RetaliationHitEvent(ev)
+	if ev.sourceName == self.translatedName and ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:RetaliationHurt()
 	end
 end

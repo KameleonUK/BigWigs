@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Atiesh", "Stratholme")
 
 module.revision = 30092
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"unholyaura", "shadowbolt", "breathofsargeras", "bosskill"}
 module.zonename = {
@@ -26,26 +27,19 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	--is engage trigger, aura hits every 2 sec
-	trigger_gainAura = "Atiesh gains Unholy Aura (1).", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
 	--every 2sec
-	trigger_auraHits = "Atiesh's Unholy Aura hits",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE
 	bar_unholyAura = "Unholy Aura",
 	
-	trigger_shadowBolt = "Atiesh begins to cast Shadow Bolt.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_shadowBoltCd = "Shadow Bolt CD",
 	bar_shadowBoltCast = "Shadow Bolt Cast!",
 	
-	trigger_breathOfSargerasCast = "Atiesh begins to perform Breath of Sargeras.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_breathOfSargerasCd = "Breath of Sargeras CD",
 	bar_breathOfSargerasCast = "Breath of Sargeras Cast",
 	msg_breathOfSargeras = "Breath of Sargeras - Decurse (Melee + Hunters only)",
 	
-	trigger_breathOfSargerasYou = "You are afflicted by Breath of Sargeras", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE   You are afflicted by Breath of Sargeras(1)...
 	bar_breathOfSargerasAfflic = " Cursed",
 	
-	trigger_breathOfSargerasFadeYou = "Breath of Sargeras fades from You.", --CHAT_MSG_SPELL_AURA_GONE_SELF
-	trigger_breathOfSargerasFadeOther = "Breath of Sargeras fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_PARTY
 	
 	
 	trigger_eyeOfNaxx = "The living are here!", --CHAT_MSG_MONSTER_YELL
@@ -71,26 +65,19 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	
 	--is engage trigger, aura hits every 2 sec
-	trigger_gainAura = "埃提耶什获得了邪恶光环的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
 	--every 2sec
-	trigger_auraHits = "埃提耶什的邪恶光环击中",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE
 	bar_unholyAura = "邪恶光环",
 	
-	trigger_shadowBolt = "埃提耶什开始施放暗影箭。", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_shadowBoltCd = "暗影箭冷却",
 	bar_shadowBoltCast = "施放暗影箭！",
 	
-	trigger_breathOfSargerasCast = "埃提耶什开始施展萨格拉斯之息。", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_breathOfSargerasCd = "萨格拉斯之息冷却",
 	bar_breathOfSargerasCast = "施放萨格拉斯之息",
 	msg_breathOfSargeras = "萨格拉斯之息 - 驱散（仅近战和猎人）",
 	
-	trigger_breathOfSargerasYou = "你受到了萨格拉斯之息效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE   You are afflicted by Breath of Sargeras(1)...
 	bar_breathOfSargerasAfflic = " 被诅咒",
 	
-	trigger_breathOfSargerasFadeYou = "萨格拉斯之息效果从你身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF
-	trigger_breathOfSargerasFadeOther = "萨格拉斯之息效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_PARTY
 	
 	
 	trigger_eyeOfNaxx = "这儿有活人！", --CHAT_MSG_MONSTER_YELL
@@ -149,17 +136,17 @@ end
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_gainAura
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Unholy Aura", "UnholyAuraEvent")
+	self:RegisterCombatLog("SPELL_DAMAGE", "Unholy Aura", "UnholyAuraHitEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Shadow Bolt", "ShadowBoltEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Breath of Sargeras", "BreathCastEvent")
+	self:RegisterCombatLog({"SPELL_AURA_APPLIED", "SPELL_AURA_APPLIED_DOSE"}, "Breath of Sargeras", "BreathEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Breath of Sargeras", "BreathFadeEvent")
+	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_auraHits
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_auraHits
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_shadowBolt, trigger_breathOfSargerasCast
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_breathOfSargerasYou
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_breathOfSargerasFadeYou
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_breathOfSargerasFadeOther
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_eyeOfNaxx
 	
@@ -177,7 +164,6 @@ end
 function module:OnSetup()
 	self.started = nil
 	
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --eyeOfNaxxDead 
 end
 
 function module:OnEngage()	
@@ -205,45 +191,56 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	end
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	BigWigs:CheckForBossDeath(msg, self)
-	
-	if (msg == string.format(UNITDIESOTHER, "Eye of Naxxramas")) then
+-- UNIT_DIED: the Eye of Naxxramas (Atiesh's own death comes from the core)
+function module:UnitDied(ev)	
+	if ev.destName == "Eye of Naxxramas" then
 		self:Sync(syncName.eyeOfNaxxDead)
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Atiesh")) then
-		self:SendBossDeathSync()
 	end
 end
 
-function module:Event(msg)
-	if msg == L["trigger_gainAura"] then
-		module:SendEngageSync()
-		
-	elseif string.find(msg, L["trigger_auraHits"]) then
-		self:Sync(syncName.unholyAura)
-		
-	elseif msg == L["trigger_shadowBolt"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:ShadowBoltEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.shadowBolt)
-		
-	elseif msg == L["trigger_breathOfSargerasCast"] then
+	end
+end
+
+function module:BreathCastEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.breathOfSargerasCast)
-		
-	elseif string.find(msg, L["trigger_breathOfSargerasYou"]) then
-		if BigWigs:PlayerClass() == "WARRIOR" or BigWigs:PlayerClass() == "ROGUE" or BigWigs:PlayerClass() == "HUNTER" then
-			self:Sync(syncName.breathOfSargerasAfflic .. " " .. UnitName("Player"))
-		elseif BigWigs:PlayerClass() == "PALADIN" or BigWigs:PlayerClass() == "SHAMAN" or BigWigs:PlayerClass() == "DRUID" then
-			if UnitManaMax("Player") < 5000 then
-				self:Sync(syncName.breathOfSargerasAfflic .. " " .. UnitName("Player"))
-			end
-		end
-		
-	elseif msg == L["trigger_breathOfSargerasFadeYou"] then
-		self:Sync(syncName.breathOfSargerasFade .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_breathOfSargerasFadeOther"]) then
-		local _,_,breathFadePerson = string.find(msg, L["trigger_breathOfSargerasFadeOther"])
-		self:Sync(syncName.breathOfSargerasFade .. " " .. breathFadePerson)
+	end
+end
+
+-- Atiesh gaining Unholy Aura is the pull
+function module:UnholyAuraEvent(ev)
+	if ev.destName == self.translatedName then
+		module:SendEngageSync()
+	end
+end
+
+function module:UnholyAuraHitEvent(ev)
+	if ev.sourceName == self.translatedName then
+		self:Sync(syncName.unholyAura)
+	end
+end
+
+-- Breath of Sargeras on you matters for classes with little or no mana
+function module:BreathEvent(ev)
+	if not (ev.destGUID and ev.destGUID == UnitGUID("player")) then
+		return
+	end
+	local class = BigWigs:PlayerClass()
+	if class == "WARRIOR" or class == "ROGUE" or class == "HUNTER" then
+		self:Sync(syncName.breathOfSargerasAfflic .. " " .. UnitName("Player"))
+	elseif (class == "PALADIN" or class == "SHAMAN" or class == "DRUID") and UnitManaMax("Player") < 5000 then
+		self:Sync(syncName.breathOfSargerasAfflic .. " " .. UnitName("Player"))
+	end
+end
+
+function module:BreathFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.breathOfSargerasFade .. " " .. ev.destName)
 	end
 end
 

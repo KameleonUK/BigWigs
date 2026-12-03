@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Antnormi", "The Black Morass")
 
 module.revision = 30035
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear", "shadowshock", "enrage", "bosskill"}
 module.zonename = {
@@ -30,14 +31,11 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_fearCastStart = "is preparing for a bellowing roar!",--CHAT_MSG_RAID_BOSS_EMOTE
 	bar_fearCast = "Casting Fear",
 	
-	trigger_fearCastEnd = "afflicted by Cowering Roar",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	bar_fearDuration = "Feared!",
 	bar_fearCd = "Fear CD",
 	
-	trigger_shadowShock = "Antnormi's Shadow Shock",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_FRIENDLYPLAYER_DAMAGE
 	bar_shadowShockCd = "Shadow Shock CD",
 	
-	trigger_enrage = "Antnormi gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	msg_enrage = "Enrage!",
 } end )
 
@@ -65,14 +63,11 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_fearCastStart = "is preparing for a bellowing roar!",--CHAT_MSG_RAID_BOSS_EMOTE
     bar_fearCast = "正在施放恐惧",
     
-    trigger_fearCastEnd = "afflicted by Cowering Roar",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_fearDuration = "恐惧中！",
     bar_fearCd = "恐惧冷却",
     
-    trigger_shadowShock = "Antnormi's Shadow Shock",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_FRIENDLYPLAYER_DAMAGE
     bar_shadowShockCd = "暗影震击冷却",
     
-    trigger_enrage = "Antnormi gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     msg_enrage = "激怒！",
 } end )
 local timer = {
@@ -104,15 +99,11 @@ local syncName = {
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_fearCastEnd
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_fearCastEnd
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_fearCastEnd
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Cowering Roar", "CoweringRoarEvent")
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED"}, "Shadow Shock", "ShadowShockEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Enrage", "EnrageEvent")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--trigger_shadowShock
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")--trigger_shadowShock
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_shadowShock
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_enrage
 		
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage
 	self:RegisterEvent("CHAT_MSG_RAID_BOSS_EMOTE")--trigger_fearCast
@@ -146,12 +137,21 @@ function module:CHAT_MSG_RAID_BOSS_EMOTE(msg, sender)
 	end
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_fearCastEnd"]) then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:CoweringRoarEvent(ev)
+	if BigWigs:IsGroupMember(ev.destFlags) then
 		self:Sync(syncName.fearCastEnd)
-	elseif string.find(msg, L["trigger_shadowShock"]) then
+	end
+end
+
+function module:ShadowShockEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.shadowShock)
-	elseif string.find(msg, L["trigger_enrage"]) then
+	end
+end
+
+function module:EnrageEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.enrage)
 	end
 end

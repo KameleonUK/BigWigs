@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Lord Kazzak", "Blasted Lands")
 
 module.revision = 30067
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName 
 module.toggleoptions = {"berserk", "markofkazzak", "puticon", "twistedreflection", "voidbolt", "corruptsoul", "lowmana", "bosskill"}
 
@@ -41,34 +42,24 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage2 = "The Legion will conquer all!", --CHAT_MSG_MONSTER_YELL
 	trigger_bossDead = "The Legion... will never... fall.", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_berserk = "Lord Kazzak gains Berserk.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS to be confirmed
 	bar_berserk = "Berserk",
 	msg_berserk60 = "Berserk in 1 minute!",
 	msg_berserk10 = "Berserk in 10 seconds!",
 	msg_berserk = "Berserk!",
 	
-	trigger_markOfKazzakYou = "You are afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_markOfKazzakOther = "(.+) is afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_markOfKazzakFade = "Mark of Kazzak fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_markOfKazzakCd = "Mark of Kazzak CD",
 	bar_markOfKazzakDur = " Mark of Kazzak",
 	msg_markOfKazzak = " has Mark of Kazzak - Decurse!",
 	msg_markOfKazzakYou = "You have Mark of Kazzak - Don't go out of mana!",
 	msg_lowMana = "WARNING - You have low Mana - Mark of Kazzak could be Lethal!",
 	
-	trigger_twistedReflectionYou = "You are afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_twistedReflectionOther = "(.+) is afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_twistedReflectionFade = "Twisted Reflection fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_twistedReflectionCd = "Twisted Reflection CD",
 	bar_twistedReflectionDur = " Twisted Reflect",
 	msg_twistedReflection = " has Twisted Reflection - Dispel!",
 	
-	trigger_voidBolt = "Lord Kazzak begins to cast Void Bolt.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_voidBoltCd = "Void Bolt CD",
 	bar_voidBoltCast = "Void Bolt!",
 		
-	trigger_deadYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
-	trigger_deadOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 	msg_corruptSoul = " Healed Lord Kazzak by dying!",
 } end )
 
@@ -111,34 +102,24 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_engage2 = "The Legion will conquer all!", --CHAT_MSG_MONSTER_YELL
 	trigger_bossDead = "The Legion... will never... fall.", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_berserk = "Lord Kazzak gains Berserk.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS to be confirmed
     bar_berserk = "狂暴",
     msg_berserk60 = "1分钟后狂暴！",
     msg_berserk10 = "10秒后狂暴！",
     msg_berserk = "狂暴！",
 	
-	trigger_markOfKazzakYou = "You are afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_markOfKazzakOther = "(.+) is afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_markOfKazzakFade = "Mark of Kazzak fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_markOfKazzakCd = "卡扎克印记 CD",
     bar_markOfKazzakDur = " 卡扎克印记",
     msg_markOfKazzak = " 被卡扎克印记 - 驱散！",
     msg_markOfKazzakYou = "你中了卡扎克印记 - 法力不能耗尽！",
     msg_lowMana = "警告 - 你的法力很低 - 卡扎克印记可能致命！",
 	
-	trigger_twistedReflectionYou = "You are afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_twistedReflectionOther = "(.+) is afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_twistedReflectionFade = "Twisted Reflection fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_twistedReflectionCd = "扭曲反射 CD",
     bar_twistedReflectionDur = " 扭曲反射",
     msg_twistedReflection = " 被扭曲反射 - 驱散！",
 	
-	trigger_voidBolt = "Lord Kazzak begins to cast Void Bolt.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_voidBoltCd = "虚空箭 CD",
     bar_voidBoltCast = "虚空箭！",
 		
-	trigger_deadYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
-	trigger_deadOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
     msg_corruptSoul = " 死亡治疗了魔王卡扎克！",
     you = "you",
 } end )
@@ -193,17 +174,16 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --engage and kill
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_markOfKazzakFade, trigger_twistedReflectionFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_markOfKazzakFade, trigger_twistedReflectionFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_markOfKazzakFade, trigger_twistedReflectionFade
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Berserk", "BerserkEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Mark of Kazzak", "MarkOfKazzakEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Mark of Kazzak", "MarkOfKazzakFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Twisted Reflection", "TwistedReflectionEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Twisted Reflection", "TwistedReflectionFadeEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Void Bolt", "VoidBoltEvent")
+	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_markOfKazzakYou, trigger_twistedReflectionYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_markOfKazzakOther, trigger_twistedReflectionOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_markOfKazzakOther, trigger_twistedReflectionOther
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_voidBolt
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_berserk
 
 
 	self:ThrottleSync(2, syncName.markOfKazzak)
@@ -220,7 +200,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH") --trigger_deadYou, trigger_deadOther
 end
 
 function module:OnEngage()	
@@ -258,15 +237,11 @@ function module:OnDisengage()
 	self:CancelScheduledEvent("CheckMana")
 end
 
-function module:CHAT_MSG_COMBAT_FRIENDLY_DEATH(msg)
-	BigWigs:CheckForWipe(self)
-	
-	if string.find(msg, L["trigger_deadYou"]) then
-		self:Sync(syncName.randomDeath.." "..UnitName("Player"))
-	
-	elseif string.find(msg, L["trigger_deadOther"]) then
-		local _,_,deadPlayer,_ = string.find(msg, L["trigger_deadOther"])
-		self:Sync(syncName.randomDeath.." "..deadPlayer)
+-- UNIT_DIED: each raid member's death heals Kazzak (and may be a wipe)
+function module:UnitDied(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		BigWigs:CheckForWipe(self)
+		self:Sync(syncName.randomDeath .. " " .. ev.destName)
 	end
 end
 
@@ -278,38 +253,39 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	end
 end
 
-function module:Event(msg)
-	if msg == L["trigger_berserk"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:BerserkEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.berserk)
-	
-	
-	elseif msg == L["trigger_markOfKazzakYou"] then
-		self:Sync(syncName.markOfKazzak.." "..UnitName("Player"))
-	
-	elseif string.find(msg, L["trigger_markOfKazzakOther"]) then
-		local _,_,markOfKazzakPlayer,_ = string.find(msg, L["trigger_markOfKazzakOther"])
-		self:Sync(syncName.markOfKazzak.." "..markOfKazzakPlayer)
-		
-	elseif string.find(msg, L["trigger_markOfKazzakFade"]) then
-		local _,_,markOfKazzakFadePlayer,_ = string.find(msg, L["trigger_markOfKazzakFade"])
-		if markOfKazzakFadePlayer == "you" then markOfKazzakFadePlayer = UnitName("Player") end
-		self:Sync(syncName.markOfKazzakFade.." "..markOfKazzakFadePlayer)
-	
-	
-	elseif msg == L["trigger_twistedReflectionYou"] then
-		self:Sync(syncName.twistedReflection.." "..UnitName("Player"))
-	
-	elseif string.find(msg, L["trigger_twistedReflectionOther"]) then
-		local _,_,twistedReflectionPlayer,_ = string.find(msg, L["trigger_twistedReflectionOther"])
-		self:Sync(syncName.twistedReflection.." "..twistedReflectionPlayer)
-		
-	elseif string.find(msg, L["trigger_twistedReflectionFade"]) then
-		local _,_,twistedReflectionFadePlayer,_ = string.find(msg, L["trigger_twistedReflectionFade"])
-		if twistedReflectionFadePlayer == "you" then twistedReflectionFadePlayer = UnitName("Player") end
-		self:Sync(syncName.twistedReflectionFade.." "..twistedReflectionFadePlayer)
-		
-		
-	elseif msg == L["trigger_voidBolt"] then
+	end
+end
+
+function module:MarkOfKazzakEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.markOfKazzak .. " " .. ev.destName)
+	end
+end
+
+function module:MarkOfKazzakFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.markOfKazzakFade .. " " .. ev.destName)
+	end
+end
+
+function module:TwistedReflectionEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.twistedReflection .. " " .. ev.destName)
+	end
+end
+
+function module:TwistedReflectionFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.twistedReflectionFade .. " " .. ev.destName)
+	end
+end
+
+function module:VoidBoltEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.voidBolt)
 	end
 end

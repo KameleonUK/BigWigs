@@ -1,6 +1,7 @@
 local module, L = BigWigs:ModuleDeclaration("Time-Lord Epochronos", "The Black Morass")
 
 module.revision = 30035
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "sandbreath", "banish", "dnd", "devouringplague", "deathcoil", "bosskill" }
 module.zonename = {
@@ -35,30 +36,19 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_engage = "Time moves in our favor, your intrusion ends here!", --CHAT_MSG_MONSTER_YELL
 
-		trigger_sandBreath = "Time-Lord Epochronos begins to perform Sand Breath.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_sandBreathCast = "Sand Breath Cast",
 		bar_sandBreathCd = "Sand Breath CD",
 
-		trigger_lkSpawn = "Time-Lord Epochronos is afflicted by Banish.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
-		trigger_banishFade = "Banish fades from Time-Lord Epochronos.", --CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_banish = "Banish",
 		msg_banish = "Kill the Spawned Mini-Boss!",
 
-		trigger_dndCast = "Echo of the Lich King begins to cast Death & Decay.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_dndCast = "Casting Death & Decay",
 		msg_dndCast = "Casting Death & Decay, Interrupt!",
 
 		--to be confirmed
-		trigger_dndDamage = "You suffer (.+) Shadow damage from Death & Decay.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 
-		trigger_devouringPlagueYou = "You are afflicted by Devouring Plague.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_devouringPlagueOther = "(.+) is afflicted by Devouring Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-		trigger_devouringPlagueFade = "Devouring Plague fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_devouringPlague = " Devouring Plague",
 
-		trigger_deathCoilYou = "You are afflicted by Death Coil.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_deathCoilOther = "(.+) is afflicted by Death Coil.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-		trigger_deathCoilFade = "Death Coil fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_deathCoil = " Death Coil",
 
 		--Lady Vashj -> Thunderstorm Cloud -> CLOG
@@ -94,30 +84,19 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_engage = "Time moves in our favor, your intrusion ends here!",--CHAT_MSG_MONSTER_YELL
     
-    trigger_sandBreath = "Time-Lord Epochronos begins to perform Sand Breath.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_sandBreathCast = "正在施放沙尘之息",
     bar_sandBreathCd = "沙尘之息冷却",
     
-    trigger_lkSpawn = "Time-Lord Epochronos is afflicted by Banish.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
-    trigger_banishFade = "Banish fades from Time-Lord Epochronos.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_banish = "放逐",
     msg_banish = "击杀出现的小型Boss！",
     
-    trigger_dndCast = "Echo of the Lich King begins to cast Death & Decay.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_dndCast = "正在施放死亡凋零",
     msg_dndCast = "正在施放死亡凋零，打断！",
     
     --to be confirmed
-    trigger_dndDamage = "You suffer (.+) Shadow damage from Death & Decay.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     
-    trigger_devouringPlagueYou = "You are afflicted by Devouring Plague.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_devouringPlagueOther = "(.+) is afflicted by Devouring Plague.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_devouringPlagueFade = "Devouring Plague fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_devouringPlague = "噬灵瘟疫",
     
-    trigger_deathCoilYou = "You are afflicted by Death Coil.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_deathCoilOther = "(.+) is afflicted by Death Coil.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-    trigger_deathCoilFade = "Death Coil fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_deathCoil = "死亡缠绕",
     
     --Lady Vashj -> Thunderstorm Cloud -> CLOG
@@ -160,17 +139,18 @@ local syncName = {
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_dndDamage, trigger_devouringPlagueYou, trigger_deathCoilYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_devouringPlagueOther, trigger_deathCoilOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_devouringPlagueOther, trigger_deathCoilOther
+	self:RegisterCombatLog("SPELL_CAST_START", "Sand Breath", "SandBreathEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Banish", "BanishEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Banish", "BanishFadeEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Death & Decay", "DndCastEvent")
+	self:RegisterCombatLog("SPELL_PERIODIC_DAMAGE", "Death & Decay", "DndDamageEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Devouring Plague", "DevouringPlagueEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Devouring Plague", "DevouringPlagueFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Death Coil", "DeathCoilEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Death Coil", "DeathCoilFadeEvent")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_banishFade, trigger_devouringPlagueFade, trigger_deathCoilFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_devouringPlagueFade, trigger_deathCoilFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_devouringPlagueFade, trigger_deathCoilFade
 
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_sandBreath, trigger_dndCast
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event")--trigger_lkSpawn
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage
 
@@ -200,51 +180,59 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	end
 end
 
-function module:Event(msg)
-	if msg == L["trigger_sandBreath"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:SandBreathEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.sandBreath)
+	end
+end
 
-	elseif msg == L["trigger_lkSpawn"] then
+function module:BanishEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.banish)
+	end
+end
 
-	elseif msg == L["trigger_banishFade"] then
+function module:BanishFadeEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.banishFade)
+	end
+end
 
-	elseif msg == L["trigger_dndCast"] then
+function module:DndCastEvent(ev)
+	if ev.sourceName == "Echo of the Lich King" then
 		self:Sync(syncName.dndCast)
+	end
+end
 
-	elseif string.find(msg, L["trigger_dndDamage"]) then
+-- standing in Death & Decay
+function module:DndDamageEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:DndDamage()
+	end
+end
 
+function module:DevouringPlagueEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.devouringPlague .. " " .. ev.destName)
+	end
+end
 
-	elseif msg == L["trigger_devouringPlagueYou"] then
-		self:Sync(syncName.devouringPlague .. " " .. UnitName("Player"))
+function module:DevouringPlagueFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.devouringPlagueFade .. " " .. ev.destName)
+	end
+end
 
-	elseif string.find(msg, L["trigger_devouringPlagueOther"]) then
-		local _, _, devouringPlaguePlayer, _ = string.find(msg, L["trigger_devouringPlagueOther"])
-		self:Sync(syncName.devouringPlague .. " " .. devouringPlaguePlayer)
+function module:DeathCoilEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.deathCoil .. " " .. ev.destName)
+	end
+end
 
-	elseif string.find(msg, L["trigger_devouringPlagueFade"]) then
-		local _, _, devouringPlagueFadePlayer, _ = string.find(msg, L["trigger_devouringPlagueFade"])
-		if devouringPlagueFadePlayer == "you" then
-			devouringPlagueFadePlayer = UnitName("Player")
-		end
-		self:Sync(syncName.devouringPlagueFade .. " " .. devouringPlagueFadePlayer)
-
-
-	elseif msg == L["trigger_deathCoilYou"] then
-		self:Sync(syncName.deathCoil .. " " .. UnitName("Player"))
-
-	elseif string.find(msg, L["trigger_deathCoilOther"]) then
-		local _, _, deathCoilPlayer, _ = string.find(msg, L["trigger_deathCoilOther"])
-		self:Sync(syncName.deathCoil .. " " .. deathCoilPlayer)
-
-	elseif string.find(msg, L["trigger_deathCoilFade"]) then
-		local _, _, deathCoilFadePlayer, _ = string.find(msg, L["trigger_deathCoilFade"])
-		if deathCoilFadePlayer == "you" then
-			deathCoilFadePlayer = UnitName("Player")
-		end
-		self:Sync(syncName.deathCoilFade .. " " .. deathCoilFadePlayer)
+function module:DeathCoilFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.deathCoilFade .. " " .. ev.destName)
 	end
 end
 

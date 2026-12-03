@@ -1,6 +1,7 @@
 local module, L = BigWigs:ModuleDeclaration("General Drakkisath", "Blackrock Spire")
 
 module.revision = 30025
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"flamestrike", "conflag", "conflagproxy", "adds", "bosskill"}
 module.zonename = {
@@ -37,17 +38,11 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	
-	trigger_conflagSelf = "You are afflicted by Conflagration.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_conflagOther = "(.+) is afflicted by Conflagration.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_conflagFade = "Conflagration fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_Other
 	bar_conflag = " Conflag",
 	msg_conflag = " Conflag",
 	
-	trigger_flamestrike = "You are afflicted by Flamestrike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_flamestrikeFade = "Flamestrike fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
 	msg_flamestrike = "Move away from Flamestrike!",
 	
-	trigger_conflagProxy = "Conflagration hits you for",--CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE
 	msg_conflagProxy = "Move away from Conflag'd person you idiot!!!",
 
 	msg_addDead = "/2 add dead",
@@ -78,17 +73,11 @@ L:RegisterTranslations("zhCN", function() return {
 
 
 
-    trigger_conflagSelf = "You are afflicted by Conflagration.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_conflagOther = "(.+) is afflicted by Conflagration.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_conflagFade = "Conflagration fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_Other
     bar_conflag = " 燃烧",
     msg_conflag = " 燃烧",
 
-    trigger_flamestrike = "You are afflicted by Flamestrike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_flamestrikeFade = "Flamestrike fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
     msg_flamestrike = "从烈焰风暴中离开！",
 
-    trigger_conflagProxy = "Conflagration hits you for",--CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE
     msg_conflagProxy = "远离附近燃烧的人，你这个傻瓜！！！",
 
     msg_addDead = "/2 增援死亡",
@@ -117,14 +106,13 @@ local bwDrakAddsDead = 0
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE", "Event")--conflagProxyTrigger
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Flamestrike", "FlamestrikeEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Flamestrike", "FlamestrikeFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Conflagration", "ConflagEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Conflagration", "ConflagFadeEvent")
+	self:RegisterCombatLog("SPELL_DAMAGE", "Conflagration", "ConflagProxyEvent")
+	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--flamestrikeTrigger
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_conflagOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_conflagOther
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--flamestrikeEndTrigger, trigger_conflagFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_conflagFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_conflagFade
 	
 	self:ThrottleSync(0.5, syncName.addsDead)
 	self:ThrottleSync(2, syncName.conflag)
@@ -132,7 +120,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
 function module:OnEngage()
@@ -142,8 +129,9 @@ end
 function module:OnDisengage()
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if msg == string.format(UNITDIESOTHER, "Chromatic Elite Guard") then
+-- UNIT_DIED: the Chromatic Elite Guards (Drakkisath's own death comes from the core)
+function module:UnitDied(ev)
+	if ev.destName == "Chromatic Elite Guard" then
 		bwDrakAddsDead = bwDrakAddsDead + 1
 		if self.db.profile.adds then
 			self:Message(bwDrakAddsDead..L["msg_addDead"], "Important", false, nil, false)
@@ -152,33 +140,39 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 			self:Sync(syncName.addsDead)
 		end
 		
-	elseif msg == "General Drakkisath dies." then
-		self:SendBossDeathSync()
 	end
 end
 
-function module:Event(msg)
-	if msg == L["trigger_flamestrike"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:ConflagEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.conflag .. " " .. ev.destName)
+	end
+end
+
+function module:ConflagFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.conflagFade .. " " .. ev.destName)
+	end
+end
+
+function module:FlamestrikeEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:Flamestrike()
-	elseif msg == L["trigger_flamestrikeFade"] then
+	end
+end
+
+function module:FlamestrikeFadeEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:FlamestrikeFade()
-		
-	elseif string.find(msg, L["trigger_conflagProxy"]) then
+	end
+end
+
+-- a conflagrated player near you burning you
+function module:ConflagProxyEvent(ev)
+	local me = UnitGUID("player")
+	if ev.destGUID == me and ev.sourceGUID ~= me then
 		self:ConflagProxy()
-	
-	
-	elseif string.find(msg, L["trigger_conflagSelf"]) then
-		self:Sync(syncName.conflag .. " " .. UnitName("Player"))
-	
-	elseif string.find(msg, L["trigger_conflagOther"]) then
-		local _,_, conflagPlayer, _ = string.find(msg, L["trigger_conflagOther"])
-		self:Sync(syncName.conflag .. " " .. conflagPlayer)
-		
-	elseif string.find(msg, L["trigger_conflagFade"]) then
-		local _,_, conflagFadePlayer, _ = string.find(msg, L["trigger_conflagFade"])
-		if conflagFadePlayer == "you" then conflagFadePlayer = UnitName("Player") end
-		self:Sync(syncName.conflagFade .. " " .. conflagFadePlayer)
-	
 	end
 end
 

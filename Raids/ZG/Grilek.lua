@@ -199,9 +199,11 @@ function module:OnDisengage()
 end
 
 function module:GrilekTarget()
-	if (IsRaidLeader() or IsRaidOfficer()) and UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-		if UnitName("Target") == "Gri'lek" and UnitName("TargetTarget") ~= nil then
-			SetRaidTargetIcon("TargetTarget",8)
+	-- the boss's target (its tank) gets the mark, read from any token that shows the boss
+	if IsRaidLeader() or IsRaidOfficer() then
+		local token = BigWigs:FindUnit("Gri'lek")
+		if token and UnitExists(token .. "target") and GetRaidTargetIndex(token .. "target") ~= 8 then
+			SetRaidTarget(token .. "target", 8)
 		end
 	end
 end

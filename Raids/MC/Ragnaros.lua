@@ -205,6 +205,7 @@ function module:OnEnable()
 	self:RegisterCombatLog("SPELL_AURA_REMOVED", spell.elementalFire, "ElementalFireFadeEvent")
 	self:RegisterCombatLog({"SWING_DAMAGE", "SWING_MISSED"}, nil, "MeleeEvent")
 	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
+	self:RegisterCombatLog({"SPELL_CAST_START", "SPELL_CAST_SUCCESS"}, {20568, "Ragnaros Emerge"}, "EmergeEvent")
 
 
 	self:ThrottleSync(5, syncName.knockback)
@@ -505,16 +506,17 @@ function module:Emerge()
 	end
 end
 
+-- Fallback for the emerge: Ragnaros in view and targeting someone other than Majordomo
 function module:CheckForEmerge()
-	if UnitExists("Target") and UnitName("Target") == module.translatedName and UnitExists("TargetTarget") and UnitName("TargetTarget") ~= "Majordomo Executus" then
+	local tank = BigWigs:TargetOf(module.translatedName)
+	if tank and tank ~= "Majordomo Executus" then
 		self:Sync(syncName.emerge)
-	else
-		for i=1,GetNumRaidMembers() do
-			if UnitExists("raid"..i.."Target") and UnitName("raid"..i.."Target") == module.translatedName and UnitExists("raid"..i.."TargetTarget") and UnitName("raid"..i.."TargetTarget") ~= "Majordomo Executus" then
-				self:Sync(syncName.emerge)
-				break
-			end
-		end
+	end
+end
+
+function module:EmergeEvent(ev)
+	if ev.sourceName == self.translatedName and phase == "submerged" then
+		self:Sync(syncName.emerge)
 	end
 end
 

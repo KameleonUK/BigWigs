@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Doctor Weavil", "Dustwallow Marsh")
 
 module.revision = 30051
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mindshatter", "mc", "bosskill"}
 module.zonename = {
@@ -22,14 +23,9 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 		--AoE, 10sec CD, casts 0-6sec after, AoE 30 yards, 1k ish shadow damage + stun
-	trigger_mindShatter = "'s Mind Shatter", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	bar_mindShatterCd = "Mind Shatter CD",
 	bar_mindShatterSoon = "Mind Shatter Soon...",
 	
-	trigger_mcYou = "You are afflicted by Mental Domination.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mcOther2 = "(.+) %(.+%) is afflicted by Mental Domination", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_mcOther = "(.+) is afflicted by Mental Domination", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_mcFade = "Mental Domination fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mc = " MC",
 } end )
 
@@ -49,13 +45,9 @@ L:RegisterTranslations("zhCN", function() return {
     
 
         --AoE, 10sec CD, casts 0-6sec after, AoE 30 yards, 1k ish shadow damage + stun
-    trigger_mindShatter = "'s Mind Shatter", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
     bar_mindShatterCd = "心灵碎裂 CD",
     bar_mindShatterSoon = "心灵碎裂 即将到来...",
     
-    trigger_mcYou = "You are afflicted by Mental Domination.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_mcOther = "(.+) is afflicted by Mental Domination.", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_mcFade = "Mental Domination fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_mc = " 精神控制",
     clickme = " >点击我！<",
     you = "you",
@@ -81,25 +73,17 @@ local syncName = {
 }
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
 	
 	
 	
 	
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--trigger_mindShatter
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")--trigger_mindShatter
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_mindShatter
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED"}, "Mind Shatter", "MindShatterEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Mental Domination", "McEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Mental Domination", "McFadeEvent")
 		
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_mcYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_mcOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_mcOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE", "Event") --trigger_mcOther
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_mcFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_mcFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_mcFade
 	
 	self:ThrottleSync(3, syncName.mindShatter)
 	self:ThrottleSync(3, syncName.mc)
@@ -120,35 +104,22 @@ end
 function module:OnDisengage()
 end
 
-function module:Event(msg)
-	if msg == "test" then
-		module:SendEngageSync()
-	end
-	
-	
-	
-	
-	
-	
-	
-	if string.find(msg, L["trigger_mindShatter"]) then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:MindShatterEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.mindShatter)
-		
-	elseif string.find(msg, L["trigger_mcYou"]) then
-		self:Sync(syncName.mc .. " " .. UnitName("Player"))
+	end
+end
 
-	elseif string.find(msg, L["trigger_mcOther2"]) then
-		local _,_, mcPlayer, _ = string.find(msg, L["trigger_mcOther2"])
-		self:Sync(syncName.mc .. " " .. mcPlayer)
-	
-	elseif string.find(msg, L["trigger_mcOther"]) then
-		local _,_, mcPlayer, _ = string.find(msg, L["trigger_mcOther"])
-		self:Sync(syncName.mc .. " " .. mcPlayer)
+function module:McEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.mc .. " " .. ev.destName)
+	end
+end
 
-	elseif string.find(msg, L["trigger_mcFade"]) then
-		local _,_, mcFadePlayer, _ = string.find(msg, L["trigger_mcFade"])
-		if mcFadePlayer == "you" then mcFadePlayer = UnitName("Player") end
-		self:Sync(syncName.mcFade .. " " .. mcFadePlayer)
+function module:McFadeEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.mcFade .. " " .. ev.destName)
 	end
 end
 

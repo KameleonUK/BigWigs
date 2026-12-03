@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Drifting Avatar of Sand", "The Black Morass")
 
 module.revision = 30029
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"blindingsand", "bosskill"}
 module.zonename = {
@@ -16,9 +17,6 @@ L:RegisterTranslations("enUS", function() return {
 	blindingsand_name = "Blinding Sand Alert",
 	blindingsand_desc = "Warn for Blinding Sand",
 	
-	trigger_blindingSandYou = "You are afflicted by Blinding Sand.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_blindingSandOther = "(.+) is afflicted by Blinding Sand.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_blindingSandFade = "Blinding Sand fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_blindingSand = " Blinded",
 } end )
 
@@ -32,9 +30,6 @@ L:RegisterTranslations("zhCN", function() return {
     blindingsand_name = "致盲沙尘警报",
     blindingsand_desc = "致盲沙尘出现时进行警告",
     
-    trigger_blindingSandYou = "You are afflicted by Blinding Sand.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_blindingSandOther = "(.+) is afflicted by Blinding Sand.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_blindingSandFade = "Blinding Sand fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_blindingSand = "致盲",
     you = "you",
 } end )
@@ -56,13 +51,9 @@ local syncName = {
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_blindingSandYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_blindingSandOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_blindingSandOther
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Blinding Sand", "BlindingSandEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Blinding Sand", "BlindingSandFadeEvent")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_blindingSandFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_blindingSandFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_blindingSandFade
 		
 	self:ThrottleSync(0, syncName.blindingSand)
 	self:ThrottleSync(0, syncName.blindingSandFade)
@@ -78,18 +69,16 @@ end
 function module:OnDisengage()
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_blindingSandYou"]) then
-		self:Sync(syncName.blindingSand .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_blindingSandOther"]) then
-		local _,_, blindingSandPlayer, _ = string.find(msg, L["trigger_blindingSandOther"])
-		self:Sync(syncName.blindingSand .. " " .. blindingSandPlayer)
-		
-	elseif string.find(msg, L["trigger_blindingSandFade"]) then
-		local _,_, blindingSandFadePlayer, _ = string.find(msg, L["trigger_blindingSandFade"])
-		if blindingSandFadePlayer == "you" then blindingSandFadePlayer = UnitName("Player") end
-		self:Sync(syncName.blindingSandFade .. " " .. blindingSandFadePlayer)
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:BlindingSandEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.blindingSand .. " " .. ev.destName)
+	end
+end
+
+function module:BlindingSandFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.blindingSandFade .. " " .. ev.destName)
 	end
 end
 

@@ -266,7 +266,8 @@ end
 -- your melee parried by Vaelastrasz while he isn't targeting you
 function module:ParryEvent(ev)
 	if ev.missType == "PARRY" and ev.destName == self.translatedName and IsMe(ev.sourceGUID) and self.db.profile.parry then
-		if UnitName("Target") == self.translatedName and UnitName("TargetTarget") and UnitName("TargetTarget") ~= UnitName("Player") then
+		local tank = BigWigs:TargetOf(self.translatedName)
+		if tank and tank ~= UnitName("Player") then
 			self:ParryYou()
 		end
 	end

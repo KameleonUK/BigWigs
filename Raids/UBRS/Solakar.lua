@@ -4,6 +4,7 @@ local hatcher = AceLibrary("Babble-Boss-2.2")["Rookery Hatcher"]
 local guardian = AceLibrary("Babble-Boss-2.2")["Rookery Guardian"]
 
 module.revision = 30025
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = {module.translatedName, hatcher, guardian}
 module.toggleoptions = {"waves", "warstomp", "bosskill"}
 module.zonename = {
@@ -22,7 +23,6 @@ L:RegisterTranslations("enUS", function() return {
 	warstomp_name = "Warstomp",
 	warstomp_desc = "Warn for Warstomp.",
 		
-	trigger_warstomp = "Solakar Flamewreath's War Stomp",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	bar_warstomp = "Stun!",
 	
 	trigger_engage = "Intruders are destroying our eggs!  Stop!!",--CHAT_MSG_MONSTER_YELL
@@ -60,7 +60,6 @@ L:RegisterTranslations("zhCN", function() return {
     warstomp_name = "战争践踏",
     warstomp_desc = "战争践踏出现时进行警告",
 		
-	trigger_warstomp = "Solakar Flamewreath's War Stomp",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
     bar_warstomp = "眩晕！",
 	
 	trigger_engage = "Intruders are destroying our eggs!  Stop!!",--CHAT_MSG_MONSTER_YELL
@@ -108,9 +107,7 @@ local color = {
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
 
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_warstomp
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_warstomp
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_warstomp
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED"}, "War Stomp", "WarStompEvent")
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage, trigger_bossNext
 
@@ -119,7 +116,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
 function module:OnEngage()
@@ -169,12 +165,9 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	end
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	BigWigs:CheckForBossDeath(msg, self)
-end
-
-function module:Event(msg)
-	if string.find(msg, L["trigger_warstomp"]) then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:WarStompEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.warstomp)
 	end
 end

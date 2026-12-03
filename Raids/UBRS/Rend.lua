@@ -4,6 +4,7 @@ local gyth = AceLibrary("Babble-Boss-2.2")["Gyth"]
 local rend = AceLibrary("Babble-Boss-2.2")["Warchief Rend Blackhand"]
 
 module.revision = 30041
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = {gyth, rend}
 module.toggleoptions = {"flamebreath", "freeze", "dismount", "whirlwind", "enrage", -1, "waves", "bosskill"}
 module.zonename = {
@@ -45,22 +46,16 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	
-	trigger_flamebreath = "Gyth begins to cast Flame Breath.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_flamebreathCd = "Casting Flamebreath CD",
 	bar_flamebreathCast = "Flamebreath",
 	
-	trigger_freezeYou = "You are afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_freezeOther = "(.+) is afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	msg_freeze = "Dispel freeze!",
 	
-	trigger_dismount = "Gyth casts Summon Rend Blackhand.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF
 	msg_dismount = "Rend has dismounted!",
 	
-	trigger_whirlwind = "Warchief Rend Blackhand gains Whirlwind.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	bar_whirlwindCd = "Whirlwind CD",
 	bar_whirlwindCast = "Whirlwind!",
 	
-	trigger_enrage = "Warchief Rend Blackhand gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS",
 	msg_enrage = "Rend Enraged!",
 	
 	trigger_engage = "Excellent... it would appear as if the meddlesome insects have arrived just in time to feed my legion. Welcome, mortals!",--CHAT_MSG_MONSTER_YELL
@@ -96,7 +91,6 @@ local bwWaveHandlerTotal = 0
 
 local rendDead = nil
 local gythDead = nil
-local bwPlayerIsAttacking = nil
 
 
 L:RegisterTranslations("zhCN", function() return {
@@ -130,22 +124,16 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	
 	
-	trigger_flamebreath = "Gyth begins to cast Flame Breath.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_flamebreathCd = "烈焰吐息冷却",
     bar_flamebreathCast = "烈焰吐息",
 	
-	trigger_freezeYou = "You are afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_freezeOther = "(.+) is afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     msg_freeze = "驱散冰冻！",
 	
-	trigger_dismount = "Gyth casts Summon Rend Blackhand.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF
     msg_dismount = "雷德已经下马！",
 	
-	trigger_whirlwind = "Warchief Rend Blackhand gains Whirlwind.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     bar_whirlwindCd = "旋风斩冷却",
     bar_whirlwindCast = "旋风斩！",
 	
-	trigger_enrage = "Warchief Rend Blackhand gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS",
     msg_enrage = "雷德激怒了！",
 	
 	trigger_engage = "Excellent... it would appear as if the meddlesome insects have arrived just in time to feed my legion. Welcome, mortals!",--CHAT_MSG_MONSTER_YELL
@@ -219,15 +207,15 @@ local syncName = {
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_flamebreath
+	self:RegisterCombatLog("SPELL_CAST_START", "Flame Breath", "FlameBreathEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Freeze", "FreezeEvent")
+	self:RegisterCombatLog("SPELL_CAST_SUCCESS", "Summon Rend Blackhand", "DismountEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Whirlwind", "WhirlwindEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Enrage", "EnrageEvent")
+	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_freezeYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_freezeOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_freezeOther
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event") --trigger_dismount
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_whirlwind, trigger_enrage
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage, trigger_bossNext
 
@@ -245,7 +233,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 	rendDead = nil
 	gythDead = nil
 end
@@ -263,7 +250,6 @@ function module:OnEngage()
 
 	rendDead = nil
 	gythDead = nil
-	bwPlayerIsAttacking = nil
 
 	if self.db.profile.waves then
 		self:Sync(syncName.waves)
@@ -298,29 +284,28 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	end
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	BigWigs:CheckForBossDeath(msg, self)
-
-	if msg == string.format(UNITDIESOTHER, gyth) then
+-- UNIT_DIED: Gyth, Rend and the wave adds (the kill itself comes from the core)
+function module:UnitDied(ev)
+	if ev.destName == gyth then
 		self:Sync(syncName.gythDead)
-	elseif msg == string.format(UNITDIESOTHER, rend) then
+	elseif ev.destName == rend then
 		self:Sync(syncName.rendDead)
 		
-	elseif msg == string.format(UNITDIESOTHER, "Chromatic Whelp") then
+	elseif ev.destName == "Chromatic Whelp" then
 		if self.db.profile.waves then
 			bwWhelpDead = bwWhelpDead + 1
 			if bwWhelpDead == bwWaveWhelpTotal and bwSpawnDead == bwWaveSpawnTotal and bwHandlerDead == bwWaveHandlerTotal then
 				self:Sync(syncName.waves)
 			end
 		end
-	elseif msg == string.format(UNITDIESOTHER, "Chromatic Dragonspawn") then
+	elseif ev.destName == "Chromatic Dragonspawn" then
 		if self.db.profile.waves then
 			bwSpawnDead = bwSpawnDead + 1
 			if bwWhelpDead == bwWaveWhelpTotal and bwSpawnDead == bwWaveSpawnTotal and bwHandlerDead == bwWaveHandlerTotal then
 				self:Sync(syncName.waves)
 			end
 		end
-	elseif msg == string.format(UNITDIESOTHER, "Blackhand Dragon Handler") then
+	elseif ev.destName == "Blackhand Dragon Handler" then
 		if self.db.profile.waves then
 			bwHandlerDead = bwHandlerDead + 1
 			if bwWhelpDead == bwWaveWhelpTotal and bwSpawnDead == bwWaveSpawnTotal and bwHandlerDead == bwWaveHandlerTotal then
@@ -330,20 +315,33 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	end
 end
 
-function module:Event(msg)
-	if msg == L["trigger_flamebreath"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:FlameBreathEvent(ev)
+	if ev.sourceName == gyth then
 		self:Sync(syncName.flamebreath)
-		
-	elseif string.find(msg, L["trigger_freezeYou"]) or string.find(msg, L["trigger_freezeOther"]) then
+	end
+end
+
+function module:FreezeEvent(ev)
+	if BigWigs:IsGroupMember(ev.destFlags) then
 		self:Sync(syncName.freeze)
-	
-	elseif msg == L["trigger_dismount"] then
+	end
+end
+
+function module:DismountEvent(ev)
+	if ev.sourceName == gyth then
 		self:Sync(syncName.dismount)
-		
-	elseif msg == L["trigger_whirlwind"] then
+	end
+end
+
+function module:WhirlwindEvent(ev)
+	if ev.destName == rend then
 		self:Sync(syncName.whirlwind)
-		
-	elseif msg == L["trigger_enrage"] then
+	end
+end
+
+function module:EnrageEvent(ev)
+	if ev.destName == rend then
 		self:Sync(syncName.enrage)
 	end
 end
@@ -398,21 +396,8 @@ function module:Dismount()
 	self:Message(L["msg_dismount"], "Important", false, nil, false)
 	self:Sound("Beware")
 	
-	bwPlayerIsAttacking = nil
-	if IsRaidLeader() or IsRaidOfficer() then
-		if BigWigs:PlayerClass() ~= "ROGUE" and BigWigs:PlayerClass() ~= "DRUID" then
-			if PlayerFrame.inCombat then
-				bwPlayerIsAttacking = true
-			end
-			
-			TargetByName("Warchief Rend Blackhand",true)
-			SetRaidTarget("target",6)
-			TargetLastTarget()
-			if bwPlayerIsAttacking == true then
-				AttackTarget()
-			end
-		end
-	end
+	-- mark Rend Square (raid leader or officer), without changing target when a token shows him
+	BigWigs:MarkUnit("Warchief Rend Blackhand", 6)
 end
 
 function module:Whirlwind()

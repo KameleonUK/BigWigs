@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Dark Reaver of Karazhan", "Deadwind Pass")
 
 module.revision = 30051
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"forlornspirit", "lurkingshadow", -1, "enrage", -1, "deterrence", "nimblereflexes", -1, "unbalancingstrike", "piercearmor", "bosskill"}
 module.zonename = {
@@ -54,28 +55,17 @@ L:RegisterTranslations("enUS", function() return {
 	-- SHAMAN! --  Lurking Shadow!
 	msg_lurkingShadowSpawn = " Lurking Shadow!",
 	
-	trigger_enrage = "Dark Reaver of Karazhan gains Furious Anger.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
 		--25% dodge and parry, 10sec
-	trigger_deterrence = "Dark Reaver of Karazhan gains Deterrence.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_deterrenceFade = "Deterrence fades from Dark Reaver of Karazhan.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_deterrence = "Deterrence 25% Dodge/Parry",
 	
 		--75% parry, 8sec
-	trigger_nimbleReflexes = "Dark Reaver of Karazhan gains Nimble Reflexes.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_nimbleReflexesFade = "Nimble Reflexes fades from Dark Reaver of Karazhan.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_nimbleReflexes = "Reflexes 75% Parry",
 	
 		--6sec
-	trigger_unbalancingStrike = "(.+) is afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_unbalancingStrikeYou = "You are afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_unbalancingStrikeFade = "Unbalancing Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_unbalancingStrike = " Unbalancing",
 	
 		-- -50% or -75% armor, 20sec
-	trigger_pierceArmor = "(.+) is afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_pierceArmorYou = "You are afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_pierceArmorFade = "Pierce Armor fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_pierceArmor = " Pierce Armor",
 
 	trigger_engage = "You desecrate the Master's lands with your filthy footsteps!",--CHAT_MSG_MONSTER_YELL
@@ -129,28 +119,17 @@ L:RegisterTranslations("zhCN", function() return {
         -- SHAMAN! --  Lurking Shadow!
     msg_lurkingShadowSpawn = " 潜伏暗影！",
     
-    trigger_enrage = "Dark Reaver of Karazhan gains Furious Anger.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 
         --25% dodge and parry, 10sec
-    trigger_deterrence = "Dark Reaver of Karazhan gains Deterrence.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-    trigger_deterrenceFade = "Deterrence fades from Dark Reaver of Karazhan.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_deterrence = "威慑 25% 闪避/招架",
     
         --75% parry, 8sec
-    trigger_nimbleReflexes = "Dark Reaver of Karazhan gains Nimble Reflexes.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-    trigger_nimbleReflexesFade = "Nimble Reflexes fades from Dark Reaver of Karazhan.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_nimbleReflexes = "迅捷反射 75% 招架",
 
         --6sec
-    trigger_unbalancingStrike = "(.+) is afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_unbalancingStrikeYou = "You are afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_unbalancingStrikeFade = "Unbalancing Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_unbalancingStrike = " 重压打击",
     
         -- -50% or -75% armor, 20sec
-    trigger_pierceArmor = "(.+) is afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_pierceArmorYou = "You are afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_pierceArmorFade = "Pierce Armor fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_pierceArmor = " 破甲",
 
     trigger_engage = "You desecrate the Master's lands with your filthy footsteps!",--CHAT_MSG_MONSTER_YELL
@@ -199,20 +178,21 @@ local syncName = {
 local forlornCount = 0
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage, trigger_addsSpawn
 	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE")--trigger_lurkingShadowSpawn
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_enrage, trigger_deterrence, trigger_nimbleReflexes
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Furious Anger", "FuriousAngerEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Deterrence", "DeterrenceEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Deterrence", "DeterrenceFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Nimble Reflexes", "NimbleReflexesEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Nimble Reflexes", "NimbleReflexesFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Unbalancing Strike", "UnbalancingStrikeEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Unbalancing Strike", "UnbalancingStrikeFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Pierce Armor", "PierceArmorEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Pierce Armor", "PierceArmorFadeEvent")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_unbalancingStrikeYou, trigger_pierceArmorYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_unbalancingStrike, trigger_pierceArmor
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_unbalancingStrike, trigger_pierceArmor
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")-- trigger_unbalancingStrikeFade, trigger_pierceArmorFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_unbalancingStrikeFade, trigger_pierceArmorFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_deterrenceFade, trigger_nimbleReflexesFade, trigger_unbalancingStrikeFade, trigger_pierceArmorFade
 	
 	self:ThrottleSync(10, syncName.forlornSpiritSpawn)
 	self:ThrottleSync(1, syncName.lurkingShadowSpawn)
@@ -255,66 +235,58 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg, sender)
 	end
 end
 
-function module:Event(msg)
-	if msg == "test" then
-		module:SendEngageSync()
-	elseif msg == L["trigger_forlornSpiritSpawn"] or msg == L["trigger_forlornSpiritSpawn2"] then
-		self:Sync(syncName.forlornSpiritSpawn)
-	end
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	if msg == L["trigger_enrage"] then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:FuriousAngerEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.enrage)
-	
-	elseif string.find(msg, L["trigger_deterrence"]) then
+	end
+end
+
+function module:DeterrenceEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.deterrence)
-	elseif string.find(msg, L["trigger_deterrenceFade"]) then
+	end
+end
+
+function module:DeterrenceFadeEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.deterrenceFade)
-		
-	elseif string.find(msg, L["trigger_nimbleReflexes"]) then
+	end
+end
+
+function module:NimbleReflexesEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.nimbleReflexes)
-	elseif string.find(msg, L["trigger_nimbleReflexesFade"]) then
+	end
+end
+
+function module:NimbleReflexesFadeEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.nimbleReflexesFade)
-	
-	
-	
-	elseif string.find(msg, L["trigger_unbalancingStrike"]) then
-		local _,_, unbalTarget, _ = string.find(msg, L["trigger_unbalancingStrike"])
-		self:Sync(syncName.unbalancingStrike .. " " .. unbalTarget)
-		
-	elseif string.find(msg, L["trigger_unbalancingStrikeYou"]) then
-		self:Sync(syncName.unbalancingStrike .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_unbalancingStrikeFade"]) then
-		local _,_, unbalFadeTarget, _ = string.find(msg, L["trigger_unbalancingStrikeFade"])
-		if unbalFadeTarget == "you" then unbalFadeTarget = UnitName("Player") end
-		self:Sync(syncName.unbalancingStrikeFade .. " " .. unbalFadeTarget)
-		
-		
-		
-	elseif string.find(msg, L["trigger_pierceArmor"]) then
-		local _,_, pierceTarget, _ = string.find(msg, L["trigger_pierceArmor"])
-		self:Sync(syncName.pierceArmor .. " " .. pierceTarget)
-	
-	elseif string.find(msg, L["trigger_pierceArmorYou"]) then
-		self:Sync(syncName.pierceArmor .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_pierceArmorFade"]) then
-		local _,_, pierceFadeTarget, _ = string.find(msg, L["trigger_pierceArmorFade"])
-		if pierceFadeTarget == "you" then pierceFadeTarget = UnitName("Player") end
-		self:Sync(syncName.pierceArmorFade .. " " .. pierceFadeTarget)
+	end
+end
+
+function module:UnbalancingStrikeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.unbalancingStrike .. " " .. ev.destName)
+	end
+end
+
+function module:UnbalancingStrikeFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.unbalancingStrikeFade .. " " .. ev.destName)
+	end
+end
+
+function module:PierceArmorEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.pierceArmor .. " " .. ev.destName)
+	end
+end
+
+function module:PierceArmorFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.pierceArmorFade .. " " .. ev.destName)
 	end
 end
 

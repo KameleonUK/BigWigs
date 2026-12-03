@@ -4,6 +4,7 @@ local adds = AceLibrary("Babble-Boss-2.2")["Blackhand Incarcerator"]
 local boss = AceLibrary("Babble-Boss-2.2")["Pyroguard Emberseer"]
 
 module.revision = 30025
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = {adds, boss}
 module.toggleoptions = {"firenova", "bosskill"}
 module.zonename = {
@@ -20,12 +21,10 @@ L:RegisterTranslations("enUS", function() return {
 
 	trigger_engage = "Ha! Ha! Ha! Thank you for freeing me, fools. Now let me repay you by charring the flesh from your bones.",--CHAT_MSG_MONSTER_SAY
 
-	trigger_firenova = "Fire Nova",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_firenova = "Fire Nova",
 	
 	msg_addDead = "/7 Incarcerator Dead",
 	
-	trigger_bossDead = "Pyroguard Emberseer dies.",--CHAT_MSG_COMBAT_HOSTILE_DEATH
 } end )
 
 
@@ -40,12 +39,10 @@ L:RegisterTranslations("zhCN", function() return {
 
 	trigger_engage = "Ha! Ha! Ha! Thank you for freeing me, fools. Now let me repay you by charring the flesh from your bones.",--CHAT_MSG_MONSTER_SAY
 
-	trigger_firenova = "Fire Nova",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_firenova = "火焰新星",
 	
     msg_addDead = "/7 监禁者死亡",
 	
-	trigger_bossDead = "Pyroguard Emberseer dies.",--CHAT_MSG_COMBAT_HOSTILE_DEATH
 } end )
 local timer = {
 	firenova = 6,
@@ -60,11 +57,12 @@ local color = {
 	firenova = "Red",
 }
 
+local bwIncarceratorDeadCount = 0
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --debug
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_firenova
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_firenova
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_firenova
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED"}, "Fire Nova", "FireNovaEvent")
+	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_SAY") --trigger_engage
 	
@@ -73,7 +71,6 @@ end
 
 function module:OnSetup()
 	self.started = nil
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 	bwIncarceratorDeadCount = 0
 end
 
@@ -100,17 +97,17 @@ function module:CHAT_MSG_MONSTER_SAY(msg)
 	end
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if msg == L["trigger_bossDead"] then
-		self:SendBossDeathSync()
-	elseif msg == string.format(UNITDIESOTHER, "Blackhand Incarcerator") then
+-- UNIT_DIED: the Incarcerators (Emberseer's own death comes from the core)
+function module:UnitDied(ev)
+	if ev.destName == "Blackhand Incarcerator" then
 		bwIncarceratorDeadCount = bwIncarceratorDeadCount + 1
 		self:Message(bwIncarceratorDeadCount..L["msg_addDead"], "Important", false, nil, false)
 	end
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_firenova"]) then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:FireNovaEvent(ev)
+	if ev.sourceName == boss or ev.sourceName == adds then
 		self:Sync(syncName.firenova)
 	end
 end

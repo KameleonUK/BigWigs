@@ -248,7 +248,7 @@ function module:InfernoFade()
 end
 
 function module:InfernoYou()
-	if UnitName("Target") == "Baron Geddon" and UnitName("TargetTarget") == UnitName("Player") then return end
+	if BigWigs:IsTargetingMe("Baron Geddon") then return end
 	
 	self:Message(L["msg_infernoYou"], "Personal", false, nil, false)
 	self:Sound("Info")

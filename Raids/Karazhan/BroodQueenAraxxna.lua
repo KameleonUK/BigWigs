@@ -179,21 +179,8 @@ function module:LeechingBiteFade(rest)
 end
 
 function module:EggSpawn()
-	local bwPlayerIsAttacking = nil
-	if IsRaidLeader() or IsRaidOfficer() then
-		if BigWigs:PlayerClass() ~= "ROGUE" and BigWigs:PlayerClass() ~= "DRUID" then
-			if PlayerFrame.inCombat then
-				bwPlayerIsAttacking = true
-			end
-			
-			TargetByName("Skitterweb Egg",true)
-			SetRaidTarget("target",8)
-			TargetLastTarget()
-			if bwPlayerIsAttacking then
-				AttackTarget()
-			end
-		end
-	end
+	-- mark the egg Skull (raid leader or officer), without changing target when a token shows it
+	BigWigs:MarkUnit("Skitterweb Egg", 8)
 	
 	self:Bar(L["bar_eggHatch"], timer.eggHatch, icon.eggHatch, true, color.eggHatch)
 	self:Message(L["msg_eggSpawn"], "Urgent", false, nil, false)

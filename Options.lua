@@ -527,9 +527,17 @@ AddNode = function(page, key, node, ctx)
 			end, set = function(v)
 				set(v)
 			end }
+			-- kit VERSION 6 dropdowns are the retail DropdownButton by default: the kit returns a
+			-- holder frame (holder.dropdown) and shows o.tooltip itself; replacing the button's own
+			-- OnEnter would break its hover handling. Only a classic one gets the title + text tip.
+			if desc and desc ~= "" then
+				o.tooltip = desc
+			end
 			local dropdown = page:Dropdown(o)
-			Tip(dropdown, name, desc)
-			Tip(getglobal(dropdown:GetName() .. "Button"), name, desc)
+			if not dropdown.dropdown and dropdown:GetName() then
+				Tip(dropdown, name, desc)
+				Tip(getglobal(dropdown:GetName() .. "Button"), name, desc)
+			end
 		else
 			-- typed input; an entry without get (custom bars, version query) clears after Enter
 			local validator = node.validate and Caller(node.validate, handler)

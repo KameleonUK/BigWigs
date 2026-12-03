@@ -8,6 +8,7 @@ end
 
 -- module variables
 module.revision = 30144
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = { module.translatedName, "Broodcommander Axelus", "Axelus" }
 module.toggleoptions = { "chains", "chainsmark", "chainsyou", "chainssay", "wipewarning", "warder", "tankdot", "bosskill" }
 
@@ -65,21 +66,9 @@ L:RegisterTranslations("enUS", function()
 		trigger_engage = "She must not be disturbed!",
 		trigger_bossDeath = "Broodmother, they're... coming...",
 
-		trigger_chainsCast = "begins to cast Chains",
-		trigger_chainsCast2 = "begins to cast Searing Chains",
-		trigger_chainsCast3 = "begins to cast Casting Chains",
-		trigger_searingChainsYou = "You are afflicted by Searing Chains",
-		trigger_searingChainsOther = "(.+) is afflicted by Searing Chains",
-		trigger_searingChainsFadeYou = "Searing Chains fades from you",
-		trigger_searingChainsFadeOther = "Searing Chains fades from (.+)",
 
-		trigger_meltedChains = "Melted Chains",
 		trigger_warderSpawn = "Onyxian Warder",
 
-		trigger_tankDotYou = "You are afflicted by Searing Wound",
-		trigger_tankDotOther = "(.+) is afflicted by Searing Wound",
-		trigger_tankDotFadeYou = "Searing Wound fades from you",
-		trigger_tankDotFadeOther = "Searing Wound fades from (.+)",
 
 		-- Messages & Bars
 		bar_chainsCast = "Casting Chains (5s)",
@@ -200,26 +189,19 @@ local function ResolvePlayerName(guidOrName)
 end
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "CastEvent")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "CastEvent")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "CastEvent")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "CastEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", {41537, "Chains", "Searing Chains", "Casting Chains"}, "ChainsCastEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", {47406, "Searing Chains"}, "ChainsEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", {47406, "Searing Chains"}, "ChainsFadeEvent")
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_AURA_APPLIED"}, {48312, "Melted Chains"}, "MeltedChainsEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", {47403, "Searing Wound"}, "TankDotEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", {47403, "Searing Wound"}, "TankDotFadeEvent")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "AfflictionEvent")
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "AfflictionEvent")
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "AfflictionEvent")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "AuraGoneEvent")
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "AuraGoneEvent")
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "AuraGoneEvent")
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL", "MonsterEvent")
 	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE", "MonsterEvent")
 	self:RegisterEvent("CHAT_MSG_RAID_BOSS_EMOTE", "MonsterEvent")
 
-	if SUPERWOW_VERSION or SetAutoloot then
-		self:RegisterEvent("UNIT_CASTEVENT")
-	end
 
 	self:ThrottleSync(3, syncName.chainsCast)
 	self:ThrottleSync(0.5, syncName.chainsHit)
@@ -273,71 +255,37 @@ function module:OnDisengage()
 	activeChainsMarks = {}
 end
 
-function module:CastEvent(msg)
-	if not msg then return end
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:ChainsCastEvent(ev)
+	self:Sync(syncName.chainsCast)
+end
 
-	-- Chains 5s cast trigger
-	if string.find(msg, L["trigger_chainsCast"]) or string.find(msg, L["trigger_chainsCast2"]) or string.find(msg, L["trigger_chainsCast3"]) then
-		self:Sync(syncName.chainsCast)
-	end
-
-	-- Melted Chains wipe ability
-	if string.find(msg, L["trigger_meltedChains"]) then
-		self:Sync(syncName.meltedChains)
+function module:ChainsEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.chainsHit .. " " .. ev.destName)
 	end
 end
 
-function module:AfflictionEvent(msg)
-	if not msg then return end
-
-	-- Searing Chains (47406) applied to self
-	if string.find(msg, L["trigger_searingChainsYou"]) then
-		self:Sync(syncName.chainsHit .. " " .. UnitName("player"))
-	else
-		-- Searing Chains (47406) applied to others
-		local _, _, target = string.find(msg, L["trigger_searingChainsOther"])
-		if target then
-			self:Sync(syncName.chainsHit .. " " .. target)
-		end
-	end
-
-	-- Melted Chains damage / wipe alert
-	if string.find(msg, L["trigger_meltedChains"]) then
-		self:Sync(syncName.meltedChains)
-	end
-
-	-- Tank DoT (47403)
-	if string.find(msg, L["trigger_tankDotYou"]) then
-		self:Sync(syncName.tankDot .. " " .. UnitName("player"))
-	else
-		local _, _, dotTarget = string.find(msg, L["trigger_tankDotOther"])
-		if dotTarget then
-			self:Sync(syncName.tankDot .. " " .. dotTarget)
-		end
+function module:ChainsFadeEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.chainsFade .. " " .. ev.destName)
 	end
 end
 
-function module:AuraGoneEvent(msg)
-	if not msg then return end
+-- the wipe ability: the chained players were not brought together in time
+function module:MeltedChainsEvent(ev)
+	self:Sync(syncName.meltedChains)
+end
 
-	-- Searing Chains fade
-	if string.find(msg, L["trigger_searingChainsFadeYou"]) then
-		self:Sync(syncName.chainsFade .. " " .. UnitName("player"))
-	else
-		local _, _, target = string.find(msg, L["trigger_searingChainsFadeOther"])
-		if target then
-			self:Sync(syncName.chainsFade .. " " .. target)
-		end
+function module:TankDotEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.tankDot .. " " .. ev.destName)
 	end
+end
 
-	-- Tank DoT fade
-	if string.find(msg, L["trigger_tankDotFadeYou"]) then
-		self:Sync(syncName.tankDotFade .. " " .. UnitName("player"))
-	else
-		local _, _, dotTarget = string.find(msg, L["trigger_tankDotFadeOther"])
-		if dotTarget then
-			self:Sync(syncName.tankDotFade .. " " .. dotTarget)
-		end
+function module:TankDotFadeEvent(ev)
+	if ev.destName then
+		self:Sync(syncName.tankDotFade .. " " .. ev.destName)
 	end
 end
 
@@ -350,46 +298,6 @@ function module:MonsterEvent(msg)
 		module:SendBossDeathSync()
 	elseif string.find(msg, L["trigger_warderSpawn"]) then
 		self:Sync(syncName.warderSpawn)
-	end
-end
-
-function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
-	if not spell then return end
-
-	-- Spell 41537: Chains 5s cast
-	if spell == spellId.chainsCast and action == "START" then
-		self:Sync(syncName.chainsCast)
-		return
-	end
-
-	-- Spell 47406: Searing Chains debuff
-	if spell == spellId.searingChains then
-		if action == "CAST" or action == "START" then
-			if target then
-				local targetName = ResolvePlayerName(target)
-				if targetName then
-					self:Sync(syncName.chainsHit .. " " .. targetName)
-				end
-			end
-		end
-		return
-	end
-
-	-- Spell 48312: Melted Chains
-	if spell == spellId.meltedChains then
-		self:Sync(syncName.meltedChains)
-		return
-	end
-
-	-- Spell 47403: Tank DoT
-	if spell == spellId.tankDot then
-		if target then
-			local targetName = ResolvePlayerName(target)
-			if targetName then
-				self:Sync(syncName.tankDot .. " " .. targetName)
-			end
-		end
-		return
 	end
 end
 
@@ -629,27 +537,27 @@ function module:Test()
 		-- 3s: Chains 5s Cast Begins (Warning Bar: "Casting Chains (5s)")
 		{ time = 3, func = function()
 			print("Test [3s]: Axelus begins casting Chains (5s)")
-			self:TriggerEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Broodcommander Axelus begins to cast Chains.")
+			BigWigs:TestCombatLogText("Broodcommander Axelus begins to cast Chains.")
 		end },
 
 		-- 8s: Chains Hits (Player + Friend) -> Skull (8) on Player, Cross (7) on Friend + Personal Alert
 		{ time = 8, func = function()
 			print("Test [8s]: Searing Chains hits " .. player .. " and " .. friend)
-			self:TriggerEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "You are afflicted by Searing Chains.")
-			self:TriggerEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", friend .. " is afflicted by Searing Chains.")
+			BigWigs:TestCombatLogText("You are afflicted by Searing Chains.")
+			BigWigs:TestCombatLogText(friend .. " is afflicted by Searing Chains.")
 		end },
 
 		-- 14s: Chains Fade -> Raid markers removed, Warning sign cleared
 		{ time = 14, func = function()
 			print("Test [14s]: Searing Chains fades from players")
-			self:TriggerEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Searing Chains fades from you.")
-			self:TriggerEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Searing Chains fades from " .. friend .. ".")
+			BigWigs:TestCombatLogText("Searing Chains fades from you.")
+			BigWigs:TestCombatLogText("Searing Chains fades from " .. friend .. ".")
 		end },
 
 		-- 16s: Tank DoT on Main Tank
 		{ time = 16, func = function()
 			print("Test [16s]: Tank DoT applied to " .. tank)
-			self:TriggerEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", tank .. " is afflicted by Searing Wound.")
+			BigWigs:TestCombatLogText(tank .. " is afflicted by Searing Wound.")
 		end },
 
 		-- 20s: Onyxian Warder Add Spawns
@@ -661,13 +569,13 @@ function module:Test()
 		-- 23s: Next Chains Cast Begins (recurring cooldown)
 		{ time = 23, func = function()
 			print("Test [23s]: Next Chains cast begins")
-			self:TriggerEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Broodcommander Axelus begins to cast Chains.")
+			BigWigs:TestCombatLogText("Broodcommander Axelus begins to cast Chains.")
 		end },
 
 		-- 28s: Melted Chains Wipe Warning (Spell 48312)
 		{ time = 28, func = function()
 			print("Test [28s]: Melted Chains wipe warning")
-			self:TriggerEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Broodcommander Axelus's Melted Chains hits Raid for 5000 Fire damage.")
+			BigWigs:TestCombatLogText("Broodcommander Axelus's Melted Chains hits Raid for 5000 Fire damage.")
 		end },
 
 		-- 32s: Death Yell / Kill

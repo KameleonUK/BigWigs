@@ -249,7 +249,7 @@ end
 
 function module:FlameBuffetStacks(stacksNum)
 	--don't bother if you are tanking
-	if UnitName("Target") == "Firemaw" and UnitName("TargetTarget") == UnitName("Player") then return end
+	if BigWigs:IsTargetingMe("Firemaw") then return end
 	
 	self:Message(stacksNum..L["msg_flameBuffetYou"], "Personal", false, nil, false)
 	self:WarningSign(icon.flameBuffet, 0.7)

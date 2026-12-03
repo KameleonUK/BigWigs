@@ -209,17 +209,21 @@ function module:OnDisengage()
 end
 
 function module:VeklorTarget()
-	if UnitName("target") ~= nil and UnitName("targettarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		if UnitName("target") == "Emperor Vek'lor" then
-			SetRaidTarget("targettarget",1)
+	-- the boss's target (its tank) gets the mark, read from any token that shows the boss
+	if IsRaidLeader() or IsRaidOfficer() then
+		local token = BigWigs:FindUnit("Emperor Vek'lor")
+		if token and UnitExists(token .. "target") and GetRaidTargetIndex(token .. "target") ~= 1 then
+			SetRaidTarget(token .. "target", 1)
 		end
 	end
 end
 
 function module:VeknilashTarget()
-	if UnitName("target") ~= nil and UnitName("targettarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		if UnitName("target") == "Emperor Vek'nilash" then
-			SetRaidTarget("targettarget",8)
+	-- the boss's target (its tank) gets the mark, read from any token that shows the boss
+	if IsRaidLeader() or IsRaidOfficer() then
+		local token = BigWigs:FindUnit("Emperor Vek'nilash")
+		if token and UnitExists(token .. "target") and GetRaidTargetIndex(token .. "target") ~= 8 then
+			SetRaidTarget(token .. "target", 8)
 		end
 	end
 end

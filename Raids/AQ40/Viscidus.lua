@@ -394,21 +394,11 @@ end
 
 --look for globs, once found, stop looking, stop registering physical hits, go in glob section
 function module:FindGlob()
-	if UnitName("target") == "Glob of Viscidus" and not UnitIsDeadOrGhost("target") then
+	if BigWigs:FindUnit("Glob of Viscidus") then
 		self:CancelScheduledEvent("bwviscFindGlob")
 		self:ScheduleRepeatingEvent("bwviscFindViscidus", self.FindViscidus, 0.5, self)
 		checkPhysical = false
 		self:StartGlobBar()
-	else
-		for i = 1, GetNumRaidMembers(), 1 do
-			if UnitName("Raid"..i.."target") == "Glob of Viscidus" and not UnitIsDeadOrGhost("Raid"..i.."target") then
-				self:CancelScheduledEvent("bwviscFindGlob")
-				self:ScheduleRepeatingEvent("bwviscFindViscidus", self.FindViscidus, 0.5, self)
-				checkPhysical = false
-				self:StartGlobBar()
-				break
-			end
-		end
 	end
 end
 
@@ -426,19 +416,10 @@ end
 
 --look for visc, once found, stop looking, start registering frost damage, go in frost section
 function module:FindViscidus()
-	if UnitName("target") == "Viscidus" then
+	if BigWigs:FindUnit("Viscidus") then
 		self:CancelScheduledEvent("bwviscFindViscidus")
 		self:StartFostDmgBar()
 		checkFrost = true
-	else
-		for i = 1, GetNumRaidMembers(), 1 do
-			if UnitName("Raid"..i.."target") == "Viscidus" then
-				self:CancelScheduledEvent("bwviscFindViscidus")
-				self:StartFostDmgBar()
-				checkFrost = true
-				break
-			end
-		end
 	end
 end
 

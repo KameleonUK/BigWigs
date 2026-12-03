@@ -1,6 +1,7 @@
 local module, L = BigWigs:ModuleDeclaration("The Beast", "Blackrock Spire")
 
 module.revision = 30025
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear","bosskill"}
 module.zonename = {
@@ -15,7 +16,6 @@ L:RegisterTranslations("enUS", function() return {
 	fear_name = "Fear",
 	fear_desc = "Fear cooldown timer.",
 	
-	trigger_fear = "afflicted by Terrifying Roar.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	bar_fearDuration = "Fear Duration",
 	bar_fearCd = "Fear CD",
 } end )
@@ -30,7 +30,6 @@ L:RegisterTranslations("zhCN", function() return {
     fear_name = "恐惧",
     fear_desc = "恐惧冷却计时器。",
     
-    trigger_fear = "afflicted by Terrifying Roar.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_fearDuration = "恐惧持续时间",
     bar_fearCd = "恐惧冷却",
 } end )
@@ -54,9 +53,7 @@ local color = {
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --debug
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_fear
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_fear
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_fear
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Terrifying Roar", "FearEvent")
 	
 	self:ThrottleSync(3, syncName.fear)
 end
@@ -70,8 +67,9 @@ end
 function module:OnDisengage()
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_fear"]) then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:FearEvent(ev)
+	if BigWigs:IsGroupMember(ev.destFlags) then
 		self:Sync(syncName.fear)
 	end
 end

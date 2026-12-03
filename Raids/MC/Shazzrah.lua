@@ -93,6 +93,7 @@ local syncName = {
 local deadenStartTime = 0
 local deadenEndTime = 0
 local shazzTarget = nil
+local gateSeen = nil -- the combat log has shown a Gate of Shazzrah this fight
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
@@ -101,6 +102,7 @@ function module:OnEnable()
 	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_AURA_APPLIED", "SPELL_MISSED"}, {19713, "Shazzrah's Curse"}, "CurseEvent")
 	self:RegisterCombatLog("SPELL_AURA_APPLIED", {19714, "Deaden Magic"}, "DeadenEvent")
 	self:RegisterCombatLog("SPELL_AURA_REMOVED", {19714, "Deaden Magic"}, "DeadenFadeEvent")
+	self:RegisterCombatLog("SPELL_CAST_SUCCESS", {23138, "Gate of Shazzrah"}, "GateEvent")
 	
 	
 	
@@ -123,6 +125,7 @@ function module:OnEngage()
 	deadenStartTime = 0
 	deadenEndTime = 0
 	shazzTarget = nil
+	gateSeen = nil
 	
 	if self.db.profile.counterspell then
 		self:Bar(L["bar_counterspellCd"], timer.counterspellFirstCd, icon.counterspell, true, color.counterspellCd)
@@ -261,40 +264,28 @@ function module:EnableCheckBlink()
 	self:ScheduleRepeatingEvent("CheckBlink", self.CheckBlink, 0.5, self)
 end
 
+-- Fallback for a blink the combat log didn't show: Shazzrah's target changing (he teleports to a
+-- random player). Stops once the log has shown a Gate of Shazzrah.
 function module:CheckBlink()
-	--define current shazzTarget first
+	if gateSeen then
+		return
+	end
+	local current = BigWigs:TargetOf("Shazzrah")
+	if not current then
+		return
+	end
 	if shazzTarget == nil then
-		if UnitName("Target") == "Shazzrah" then
-			if UnitName("TargetTarget") ~= nil then
-				shazzTarget = UnitName("TargetTarget")
-			end
-		else 
-			for i=1,GetNumRaidMembers() do
-				if UnitName("raid"..i.."Target") == "Shazzrah" then
-					if UnitName("TargetTarget") ~= nil then
-						shazzTarget = UnitName("TargetTarget")
-						break
-					end
-				end
-			end
-		end
-	
-	--then check for target change, if changed, guessing it's a blink
-	else
-		if UnitName("Target") == "Shazzrah" and UnitName("TargetTarget") ~= nil then
-			if shazzTarget ~= UnitName("TargetTarget") then
-				self:Sync(syncName.blink)
-			end
-		else 
-			for i=1,GetNumRaidMembers() do
-				if UnitName("raid"..i.."Target") == "Shazzrah" and UnitName("raid"..i.."TargetTarget") ~= nil then
-					if shazzTarget ~= UnitName("raid"..i.."TargetTarget") then
-						self:Sync(syncName.blink)
-						break
-					end
-				end
-			end
-		end
+		shazzTarget = current
+	elseif shazzTarget ~= current then
+		self:Sync(syncName.blink)
+	end
+end
+
+-- Gate of Shazzrah: his teleport
+function module:GateEvent(ev)
+	if ev.sourceName == "Shazzrah" then
+		gateSeen = true
+		self:Sync(syncName.blink)
 	end
 end
 

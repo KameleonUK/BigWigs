@@ -1,6 +1,7 @@
 local module, L = BigWigs:ModuleDeclaration("Nerubian Overseer", "Eastern Plaguelands")
 
 module.revision = 30070
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "shadowshock", "venomspit", "poisoncloud", "corrosivepoison", "necroticpoison", "webspray", "explode", "bosskill" }
 module.zonename = {
@@ -42,30 +43,18 @@ L:RegisterTranslations("enUS", function()
 
 
 		--750 shadow damage, 10sec CD
-		trigger_shadowShock = "Nerubian Overseer's Shadow Shock hits", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 		bar_shadowShock = "Shadow Shock",
 
 		--poison dot, 30sec flat
-		trigger_venomSpit = "afflicted by Venom Spit", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		bar_venomSpit = "Venom Spit",
 
-		trigger_poisonCloud = "You are afflicted by Poison Cloud.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_poisonCloudFade = "Poison Cloud fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
 		-- -5k armor, 700dmg/5sec 30sec, poison
-		trigger_corrosivePoison = "(.+) is afflicted by Corrosive Poison.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-		trigger_corrosivePoisonYou = "You are afflicted by Corrosive Poison.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_corrosivePoisonFade = "Corrosive Poison fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 		bar_corrosivePoison = " Corrosive Poison",
 
 		-- -90% healing, 30sec, happens on anyone, often, only warn if on tank
-		trigger_necroticPoison = "(.+) is afflicted by Necrotic Poison.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-		trigger_necroticPoisonYou = "You are afflicted by Necrotic Poison.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_necroticPoisonFade = "Necrotic Poison fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 		bar_necroticPoison = " Necrotic Poison",
 
-		trigger_webSpray = "(.+) is afflicted by Web Spray.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-		trigger_webSprayYou = "You are afflicted by Web Spray.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		bar_webSprayCd = "Next Web Spray",
 		bar_webSprayAfflic = " Web Spray",
 
@@ -111,30 +100,18 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	
 		--750 shadow damage, 10sec CD
-	trigger_shadowShock = "Nerubian Overseer's Shadow Shock hits",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
     bar_shadowShock = "暗影震击",
 	
 		--poison dot, 30sec flat
-	trigger_venomSpit = "afflicted by Venom Spit",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     bar_venomSpit = "毒液喷吐",
 
-	trigger_poisonCloud = "You are afflicted by Poison Cloud.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_poisonCloudFade = "Poison Cloud fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
 
 		-- -5k armor, 700dmg/5sec 30sec, poison
-	trigger_corrosivePoison = "(.+) is afflicted by Corrosive Poison.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-	trigger_corrosivePoisonYou = "You are afflicted by Corrosive Poison.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_corrosivePoisonFade = "Corrosive Poison fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
     bar_corrosivePoison = "腐蚀毒药",
 	
 		-- -90% healing, 30sec, happens on anyone, often, only warn if on tank
-	trigger_necroticPoison = "(.+) is afflicted by Necrotic Poison.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-	trigger_necroticPoisonYou = "You are afflicted by Necrotic Poison.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_necroticPoisonFade = "Necrotic Poison fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
     bar_necroticPoison = "死灵之毒",
 	
-	trigger_webSpray = "(.+) is afflicted by Web Spray.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-	trigger_webSprayYou = "You are afflicted by Web Spray.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     bar_webSprayCd = "下一次蛛网喷射",
     bar_webSprayAfflic = "蛛网喷射",
 	
@@ -189,17 +166,17 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_RAID_BOSS_EMOTE")--trigger_explode, trigger_explodeYou
 
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--trigger_shadowShock
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")--trigger_shadowShock
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_shadowShock
+	self:RegisterCombatLog({"SPELL_DAMAGE", "SPELL_MISSED"}, "Shadow Shock", "ShadowShockEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Venom Spit", "VenomSpitEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Poison Cloud", "PoisonCloudEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Poison Cloud", "PoisonCloudFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Corrosive Poison", "CorrosivePoisonEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Corrosive Poison", "CorrosivePoisonFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Necrotic Poison", "NecroticPoisonEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Necrotic Poison", "NecroticPoisonFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Web Spray", "WebSprayEvent")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_venomSpit, trigger_poisonCloud, trigger_corrosivePoisonYou, trigger_necroticPoisonYou, trigger_webSprayYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_venomSpit, trigger_corrosivePoison, trigger_necroticPoison, trigger_webSpray
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_venomSpit, trigger_corrosivePoison, trigger_necroticPoison, trigger_webSpray
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_poisonCloudFade, trigger_corrosivePoisonFade, trigger_necroticPoisonFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_corrosivePoisonFade, trigger_necroticPoisonFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_corrosivePoisonFade, trigger_necroticPoisonFade
 
 	self:ThrottleSync(3, syncName.shadowShock)
 	self:ThrottleSync(10, syncName.venomSpit)
@@ -245,59 +222,59 @@ function module:CHAT_MSG_RAID_BOSS_EMOTE(msg, sender)
 	end
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_shadowShock"]) then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:ShadowShockEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.shadowShock)
+	end
+end
 
-	elseif string.find(msg, L["trigger_venomSpit"]) then
+function module:VenomSpitEvent(ev)
+	if BigWigs:IsGroupMember(ev.destFlags) then
 		self:Sync(syncName.venomSpit)
+	end
+end
 
-	elseif msg == L["trigger_poisonCloud"] then
+function module:PoisonCloudEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:PoisonCloud()
-	elseif msg == L["trigger_poisonCloudFade"] then
+	end
+end
+
+function module:PoisonCloudFadeEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:PoisonCloudFade()
+	end
+end
 
+function module:CorrosivePoisonEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.corrosivePoison .. " " .. ev.destName)
+	end
+end
 
-	elseif string.find(msg, L["trigger_corrosivePoison"]) then
-		local _, _, corrosivePlayer, _ = string.find(msg, L["trigger_corrosivePoison"])
-		self:Sync(syncName.corrosivePoison .. " " .. corrosivePlayer)
+function module:CorrosivePoisonFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.corrosivePoisonFade .. " " .. ev.destName)
+	end
+end
 
-	elseif msg == L["trigger_corrosivePoisonYou"] then
-		self:Sync(syncName.corrosivePoison .. " " .. UnitName("Player"))
+-- Necrotic Poison counts on the Overseer's current target (the tank) only
+function module:NecroticPoisonEvent(ev)
+	if ev.destName and BigWigs:TargetOf(self.translatedName) == ev.destName then
+		self:Sync(syncName.necroticPoison .. " " .. ev.destName)
+	end
+end
 
-	elseif string.find(msg, L["trigger_corrosivePoisonFade"]) then
-		local _, _, corrosiveFadePlayer, _ = string.find(msg, L["trigger_corrosivePoisonFade"])
-		if corrosiveFadePlayer == "you" then
-			corrosiveFadePlayer = UnitName("Player")
-		end
-		self:Sync(syncName.corrosivePoisonFade .. " " .. corrosiveFadePlayer)
+function module:NecroticPoisonFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.necroticPoisonFade .. " " .. ev.destName)
+	end
+end
 
-
-	elseif string.find(msg, L["trigger_necroticPoison"]) then
-		local _, _, necroticPlayer, _ = string.find(msg, L["trigger_necroticPoison"])
-		if UnitName("Target") == "Nerubian Overseer" and UnitName("TargetTarget") == necroticPlayer then
-			self:Sync(syncName.necroticPoison .. " " .. necroticPlayer)
-		end
-
-	elseif msg == L["trigger_necroticPoisonYou"] then
-		if UnitName("Target") == "Nerubian Overseer" and UnitName("TargetTarget") == UnitName("Player") then
-			self:Sync(syncName.necroticPoison .. " " .. UnitName("Player"))
-		end
-
-	elseif string.find(msg, L["trigger_necroticPoisonFade"]) then
-		local _, _, necroticFadePlayer, _ = string.find(msg, L["trigger_necroticPoisonFade"])
-		if necroticFadePlayer == "you" then
-			necroticFadePlayer = UnitName("Player")
-		end
-		self:Sync(syncName.necroticPoisonFade .. " " .. necroticFadePlayer)
-
-
-	elseif string.find(msg, L["trigger_webSpray"]) then
-		local _, _, webSprayPlayer, _ = string.find(msg, L["trigger_webSpray"])
-		self:Sync(syncName.webSprayAfflic .. " " .. webSprayPlayer)
-
-	elseif msg == L["trigger_webSprayYou"] then
-		self:Sync(syncName.webSprayAfflic .. " " .. UnitName("Player"))
+function module:WebSprayEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.webSprayAfflic .. " " .. ev.destName)
 	end
 end
 

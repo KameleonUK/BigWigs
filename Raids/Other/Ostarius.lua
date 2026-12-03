@@ -1,6 +1,7 @@
 local module, L = BigWigs:ModuleDeclaration("Ostarius", "Tanaris")
 
 module.revision = 30049
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "conflagbar", "conflagyou", -1, "chainlightning", -1, "blizzard", "rainoffire", "sonicburst", -1, "traps", "eq", "stomp", -1, "activation", -1, "phase", "portals", "bosskill" }
 module.zonename = {
@@ -61,30 +62,21 @@ L:RegisterTranslations("enUS", function()
 		stomp_desc = "Warn for Stomp on tank",
 
 		--using self only because affects many people within the same second
-		trigger_conflagYou = "You are afflicted by Conflagration.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		say_conflagYou = "CONFLAG ON ME! RUN AWAY!",
 		bar_conflag = " Conflag",
-		trigger_conflagYouFade = "Conflagration fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
-		trigger_conflagHitYou = "'s Conflagration hits you for", --CHAT_MSG_SPELL_SELF_DAMAGE
 		msg_conflagHitYou = "Move away from Conflagration!",
 
-		trigger_chainLightning = "Ostarius's Chain Lightning", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_chainLightning = "Next Chain Lightning",
 
 		trigger_blizzardPhase = "Elusive... Then face the might of the frost!", --CHAT_MSG_MONSTER_YELL
 		msg_blizzardPhase = "No longer casting Rain of Fire - Now casting Blizzard!",
-		trigger_blizzardYou = "You are afflicted by Blizzard.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		msg_blizzardYou = "Move away from Blizzard!",
-		trigger_blizzardYouFade = "Blizzard fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
 		trigger_rainOfFirePhase = "Fire will burn your corruption!", --CHAT_MSG_MONSTER_YELL
 		msg_rainOfFirePhase = "Now casting Rain of Fire! - No more Portals!",
-		trigger_rainOfFireYou = "You are afflicted by Rain of Fire.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		msg_rainOfFireYou = "Move away from Rain of Fire!",
-		trigger_rainOfFireYouFade = "Rain of Fire fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
-		trigger_sonicBurstYou = "You are afflicted by Sonic Burst.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		msg_sonicBurstYou = "Sonic Burst is 20 yards...",
 
 
@@ -110,7 +102,6 @@ L:RegisterTranslations("enUS", function()
 		bar_portals = "Next Portals",
 		msg_portals = "Portals!",
 
-		trigger_engage = "Ostarius gains Defensive Storm.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 
 
 		--unused
@@ -124,13 +115,9 @@ L:RegisterTranslations("enUS", function()
 		trigger_frostBreathFade = "Frost Breath fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
 		--p3 only, 30-28%, 20-18%, 10-8%
-		trigger_earthquake = "'s Earthquake", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		msg_earthquakeSoon = "Earthquake soon! Melee out!",
 		msg_earthquakeDone = "Earthquake done! Melee in!",
 
-		trigger_stomp = "(.+) is afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-		trigger_stompYou = "You are afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_stompFade = "Stomp fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_stomp = " Stomped",
 
 		--is there a yell for all phases?
@@ -213,30 +200,21 @@ L:RegisterTranslations("zhCN", function() return {
     stomp_desc = "坦克被践踏时进行警告",
 	
 		--using self only because affects many people within the same second
-	trigger_conflagYou = "You are afflicted by Conflagration.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     say_conflagYou = "我中了燃烧！快跑开！",
     bar_conflag = " 燃烧",
-	trigger_conflagYouFade = "Conflagration fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 	
-	trigger_conflagHitYou = "'s Conflagration hits you for", --CHAT_MSG_SPELL_SELF_DAMAGE
     msg_conflagHitYou = "远离燃烧效果！",
 	
-	trigger_chainLightning = "Ostarius's Chain Lightning",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_chainLightning = "下一次闪电链",
 	
 	trigger_blizzardPhase = "Elusive... Then face the might of the frost!", --CHAT_MSG_MONSTER_YELL
     msg_blizzardPhase = "不再施放火焰之雨 - 现在施放暴风雪！",
-	trigger_blizzardYou = "You are afflicted by Blizzard.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     msg_blizzardYou = "远离暴风雪区域！",
-	trigger_blizzardYouFade = "Blizzard fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 	
 	trigger_rainOfFirePhase = "Fire will burn your corruption!", --CHAT_MSG_MONSTER_YELL
     msg_rainOfFirePhase = "现在施放火焰之雨！",
-	trigger_rainOfFireYou = "You are afflicted by Rain of Fire.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     msg_rainOfFireYou = "远离火焰之雨区域！",
-	trigger_rainOfFireYouFade = "Rain of Fire fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 	
-	trigger_sonicBurstYou = "You are afflicted by Sonic Burst.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     msg_sonicBurstYou = "音爆影响范围为20码...",
 	
 	
@@ -262,7 +240,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_portals = "下一次传送门",
     msg_portals = "传送门！",
 	
-	trigger_engage = "Ostarius gains Defensive Storm.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
 	
 	--unused
@@ -276,13 +253,9 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_frostBreathFade = "Frost Breath fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
 	--p3 only, 30-28%, 20-18%, 10-8%
-	trigger_earthquake = "'s Earthquake", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     msg_earthquakeSoon = "地震即将来临！近战退后！",
     msg_earthquakeDone = "地震结束！近战输出！",
 	
-	trigger_stomp = "(.+) is afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_stompYou = "You are afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_stompFade = "Stomp fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_stomp = " 被践踏",
 	
 	--is there a yell for all phases?
@@ -410,21 +383,20 @@ function module:OnEnable()
 
 	self:RegisterEvent("UNIT_HEALTH")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_earthquake, trigger_chainLightning
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_earthquake, trigger_chainLightning
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_earthquake, trigger_chainLightning
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Defensive Storm", "DefensiveStormEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Conflagration", "ConflagEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Conflagration", "ConflagFadeEvent")
+	self:RegisterCombatLog("SPELL_DAMAGE", "Conflagration", "ConflagHitEvent")
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED"}, "Chain Lightning", "ChainLightningEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Stomp", "StompEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Stomp", "StompFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", {"Blizzard", "Rain of Fire", "Sonic Burst"}, "FloorEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", {"Blizzard", "Rain of Fire"}, "FloorFadeEvent")
+	self:RegisterCombatLog({"SPELL_DAMAGE", "SPELL_MISSED"}, "Earthquake", "EarthquakeEvent")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_engage
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_conflagYou, trigger_blizzardYou, trigger_rainOfFireYou, trigger_sonicBurstYou, trigger_mortalityScan, trigger_frostBreath, trigger_stomp
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_stomp
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_stomp
 
-	self:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE", "Event") --trigger_conflagHitYou
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_conflagYouFade, trigger_blizzardYouFade, trigger_rainOfFireYouFade, trigger_mortalityScanFade, trigger_frostBreathFade, trigger_stompFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_stompFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_stompFade
 
 
 	self:ThrottleSync(3, syncName.active33)
@@ -523,79 +495,93 @@ function module:UNIT_HEALTH(msg)
 	end
 end
 
-function module:Event(msg)
-	if msg == L["trigger_engage"] then
-		module:SendEngageSync()
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:ChainLightningEvent(ev)
+	if ev.sourceName == self.translatedName then
+		self:Sync(syncName.chainLightning)
+	end
+end
 
-	elseif msg == L["trigger_conflagYou"] then
+-- Ostarius gaining Defensive Storm is the pull
+function module:DefensiveStormEvent(ev)
+	if ev.destName == self.translatedName then
+		module:SendEngageSync()
+	end
+end
+
+function module:ConflagEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:Sync(syncName.conflag .. " " .. UnitName("Player"))
 		if self.db.profile.conflagyou then
 			SendChatMessage(L["say_conflagYou"], "SAY")
 		end
+	end
+end
 
-	elseif msg == L["trigger_conflagYouFade"] then
+function module:ConflagFadeEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") then
 		self:Sync(syncName.conflagFade .. " " .. UnitName("Player"))
+	end
+end
 
-	elseif string.find(msg, L["trigger_conflagHitYou"]) and self.db.profile.conflagyou then
+-- a conflagrated player near you burning you
+function module:ConflagHitEvent(ev)
+	local me = UnitGUID("player")
+	if ev.destGUID == me and ev.sourceGUID ~= me and self.db.profile.conflagyou then
 		self:Message(L["msg_conflagHitYou"], "Urgent", false, nil, false)
 		self:WarningSign(icon.conflag, 0.7)
 		self:Sound("Info")
+	end
+end
 
+-- Stomp counts on Ostarius's current target (the tank) only
+function module:StompEvent(ev)
+	if ev.destName and BigWigs:TargetOf(self.translatedName) == ev.destName then
+		self:Sync(syncName.stomp .. " " .. ev.destName)
+	end
+end
 
-	elseif string.find(msg, L["trigger_chainLightning"]) then
-		self:Sync(syncName.chainLightning)
+function module:StompFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.stompFade .. " " .. ev.destName)
+	end
+end
 
-
-	elseif string.find(msg, L["trigger_stomp"]) then
-		local _, _, stompPlayer, _ = string.find(msg, L["trigger_stomp"])
-		if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-			if UnitName("Target") == "Ostarius" and UnitName("TargetTarget") == stompPlayer then
-				self:Sync(syncName.stomp .. " " .. stompPlayer)
-			end
-		end
-
-	elseif string.find(msg, L["trigger_stompYou"]) then
-		if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-			if UnitName("Target") == "Ostarius" and UnitName("TargetTarget") == UnitName("Player") then
-				self:Sync(syncName.stomp .. " " .. UnitName("Player"))
-			end
-		end
-
-	elseif string.find(msg, L["trigger_stompFade"]) then
-		local _, _, stompFadePlayer, _ = string.find(msg, L["trigger_stompFade"])
-		if stompFadePlayer == "you" then
-			stompFadePlayer = UnitName("Player")
-		end
-		self:Sync(syncName.stompFade .. " " .. stompFadePlayer)
-
-
-	elseif msg == L["trigger_blizzardYou"] and self.db.profile.blizzard then
+-- standing in Blizzard or Rain of Fire, or hit by Sonic Burst
+function module:FloorEvent(ev)
+	if not (ev.destGUID and ev.destGUID == UnitGUID("player")) then
+		return
+	end
+	if ev.spellName == "Blizzard" and self.db.profile.blizzard then
 		self:Message(L["msg_blizzardYou"], "Urgent", false, nil, false)
 		self:WarningSign(icon.blizzard, 10)
 		self:Sound("RunAway")
-
-	elseif msg == L["trigger_blizzardYouFade"] and self.db.profile.blizzard then
-		self:RemoveWarningSign(icon.blizzard)
-
-
-	elseif msg == L["trigger_rainOfFireYou"] and self.db.profile.rainoffire then
+	elseif ev.spellName == "Rain of Fire" and self.db.profile.rainoffire then
 		self:Message(L["msg_rainOfFireYou"], "Urgent", false, nil, false)
 		self:WarningSign(icon.rainOfFire, 10)
 		self:Sound("RunAway")
-
-	elseif msg == L["trigger_rainOfFireYouFade"] and self.db.profile.rainoffire then
-		self:RemoveWarningSign(icon.rainOfFire)
-
-
-	elseif msg == L["trigger_sonicBurstYou"] and self.db.profile.sonicburst then
-		if BigWigs:PlayerClass() == "PRIEST" or BigWigs:PlayerClass() == "MAGE" or BigWigs:PlayerClass() == "WARLOCK" or BigWigs:PlayerClass() == "HUNTER" then
+	elseif ev.spellName == "Sonic Burst" and self.db.profile.sonicburst then
+		local class = BigWigs:PlayerClass()
+		if class == "PRIEST" or class == "MAGE" or class == "WARLOCK" or class == "HUNTER" then
 			self:Message(L["msg_sonicBurstYou"], "Urgent", false, nil, false)
 			self:WarningSign(icon.sonicBurst, 1)
 		end
-
-	elseif string.find(msg, L["trigger_earthquake"]) then
-		self:Sync(syncName.eq)
 	end
+end
+
+function module:FloorFadeEvent(ev)
+	if not (ev.destGUID and ev.destGUID == UnitGUID("player")) then
+		return
+	end
+	if ev.spellName == "Blizzard" and self.db.profile.blizzard then
+		self:RemoveWarningSign(icon.blizzard)
+	elseif ev.spellName == "Rain of Fire" and self.db.profile.rainoffire then
+		self:RemoveWarningSign(icon.rainOfFire)
+	end
+end
+
+function module:EarthquakeEvent(ev)
+	self:Sync(syncName.eq)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)

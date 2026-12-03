@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Epidamu", "The Black Morass")
 
 module.revision = 30029
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"drainmana", "temporalconflux", "bosskill"}
 module.zonename = {
@@ -20,14 +21,8 @@ L:RegisterTranslations("enUS", function() return {
 	temporalconflux_name = "Temporal Conflux Alert",
 	temporalconflux_desc = "Warns for Temporal Conflux",
 
-	trigger_drainManaYou = "You are afflicted by Drain Mana.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_drainManaOther = "(.+) is afflicted by Drain Mana.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_drainManaFade = "Drain Mana fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_drainMana = " Drain Mana",
 	
-	trigger_temporalConfluxYou = "You are afflicted by Temporal Conflux.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_temporalConfluxOther = "(.+) is afflicted by Temporal Conflux.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_temporalConfluxFade = "Temporal Conflux fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_temporalConflux = " Temporal Conflux",
 } end )
 
@@ -45,14 +40,8 @@ L:RegisterTranslations("zhCN", function() return {
     temporalconflux_name = "时空涡流警报",
     temporalconflux_desc = "时空涡流出现时进行警告",
 
-    trigger_drainManaYou = "You are afflicted by Drain Mana.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_drainManaOther = "(.+) is afflicted by Drain Mana.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_drainManaFade = "Drain Mana fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_drainMana = "法力吸取",
     
-    trigger_temporalConfluxYou = "You are afflicted by Temporal Conflux.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_temporalConfluxOther = "(.+) is afflicted by Temporal Conflux.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_temporalConfluxFade = "Temporal Conflux fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_temporalConflux = "时空涡流",
     you = "you",
 } end )
@@ -79,13 +68,11 @@ local syncName = {
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_drainManaYou, trigger_temporalConfluxYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_drainManaOther, trigger_temporalConfluxOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_drainManaOther, trigger_temporalConfluxOther
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Drain Mana", "DrainManaEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Drain Mana", "DrainManaFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Temporal Conflux", "TemporalConfluxEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Temporal Conflux", "TemporalConfluxFadeEvent")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_drainManaFade, trigger_temporalConfluxFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_drainManaFade, trigger_temporalConfluxFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_drainManaFade, trigger_temporalConfluxFade
 		
 	self:ThrottleSync(1, syncName.drainMana)
 	self:ThrottleSync(1, syncName.drainManaFade)
@@ -103,32 +90,28 @@ end
 function module:OnDisengage()
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_drainManaYou"]) then
-		self:Sync(syncName.drainMana .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_drainManaOther"]) then
-		local _,_, drainManaPlayer, _ = string.find(msg, L["trigger_drainManaOther"])
-		self:Sync(syncName.drainMana .. " " .. drainManaPlayer)
-		
-	elseif string.find(msg, L["trigger_drainManaFade"]) then
-		local _,_, drainManaFadePlayer, _ = string.find(msg, L["trigger_drainManaFade"])
-		if drainManaFadePlayer == "you" then drainManaFadePlayer = UnitName("Player") end
-		self:Sync(syncName.drainManaFade .. " " .. drainManaFadePlayer)
-		
-		
-		
-	elseif string.find(msg, L["trigger_temporalConfluxYou"]) then
-		self:Sync(syncName.temporalConflux .. " " .. UnitName("Player"))
-	
-	elseif string.find(msg, L["trigger_temporalConfluxOther"]) then
-		local _,_, temporalConfluxPlayer, _ = string.find(msg, L["trigger_temporalConfluxOther"])
-		self:Sync(syncName.temporalConflux .. " " .. temporalConfluxPlayer)
-	
-	elseif string.find(msg, L["trigger_temporalConfluxFade"]) then
-		local _,_, temporalConfluxFadePlayer, _ = string.find(msg, L["trigger_temporalConfluxFade"])
-		if temporalConfluxFadePlayer == "you" then temporalConfluxFadePlayer = UnitName("Player") end
-		self:Sync(syncName.temporalConfluxFade .. " " .. temporalConfluxFadePlayer)
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:DrainManaEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.drainMana .. " " .. ev.destName)
+	end
+end
+
+function module:DrainManaFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.drainManaFade .. " " .. ev.destName)
+	end
+end
+
+function module:TemporalConfluxEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.temporalConflux .. " " .. ev.destName)
+	end
+end
+
+function module:TemporalConfluxFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.temporalConfluxFade .. " " .. ev.destName)
 	end
 end
 

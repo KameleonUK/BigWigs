@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Emeriss", "Ashenvale")
 
 module.revision = 30087
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", -1, "sporecloud", "volatileinfection", "corruption", "bosskill"}
 module.zonename = {
@@ -43,33 +44,22 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage = "Hope is a DISEASE of the soul! This land shall wither and die!", --CHAT_MSG_MONSTER_YELL
 	
 	--self
-	trigger_tailSweepYou = "Tail Sweep hits you for", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	msg_tailSweepYou = "Tail Sweep - Don't stand behind Dragons!",
 	
 	--self
-	trigger_dreamFogYou = "You are afflicted by Sleep.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_dreamFogYouFade = "Sleep fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 	msg_dreamFogYou = "Dream Fog Sleep - Don't stand in the Dream Fog!",
 
 	--if nox you, for loop, find bossTarget, if bossTarget not you then WarningSign + msg only tank should
-	trigger_noxiousBreathYou = "You are afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathOther = "(.+) is afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	bar_noxiousBreathCd = "Noxious Breath CD",
 	msg_noxiousBreathYou = "Noxious Breath - Don't stand in front of Dragons!",
 
 	--if is 3+ then bar
-	trigger_noxiousBreathStackYou = "You are afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathStackOther = "(.+) is afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_noxiousBreathFade = "Noxious Breath fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_noxiousBreath = " Noxious Breath",
 	
 	--when someone dies, they become a spore cloud, everyone around takes high damage
 		--Explode? DoT? Afflic?
 	trigger_sporeCloud = "To Be Determined", --TBD
 	
-	trigger_volatileInfectionYou = "You are afflicted by Volatile Infection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_volatileInfectionOther = "(.+) is afflicted by Volatile Infection.",  --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_volatileInfectionFade = "Volatile Infection fades from (.+).",  --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_volatileInfection = " Volatile Infection",
 	msg_volatileInfection = " Volatile Infection - Cleanse Disease!",
 
@@ -113,33 +103,22 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_engage = "Hope is a DISEASE of the soul! This land shall wither and die!", --CHAT_MSG_MONSTER_YELL
 	
 	--self
-	trigger_tailSweepYou = "Tail Sweep hits you for", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
     msg_tailSweepYou = "龙尾扫击 - 不要站在龙的后面！",
 	
 	--self
-	trigger_dreamFogYou = "You are afflicted by Sleep.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_dreamFogYouFade = "Sleep fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
     msg_dreamFogYou = "梦境迷雾昏睡 - 不要站在梦境迷雾之中！",
 
 	--if nox you, for loop, find bossTarget, if bossTarget not you then WarningSign + msg only tank should
-	trigger_noxiousBreathYou = "You are afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathOther = "(.+) is afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_noxiousBreathCd = "毒性吐息 CD",
     msg_noxiousBreathYou = "毒性吐息 - 不要站在龙的前面！",
 
 	--if is 3+ then bar
-	trigger_noxiousBreathStackYou = "You are afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathStackOther = "(.+) is afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_noxiousBreathFade = "Noxious Breath fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_noxiousBreath = " 毒性吐息",
 	
 	--when someone dies, they become a spore cloud, everyone around takes high damage
 		--Explode? DoT? Afflic?
 	trigger_sporeCloud = "To Be Determined", --TBD
 	
-	trigger_volatileInfectionYou = "You are afflicted by Volatile Infection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_volatileInfectionOther = "(.+) is afflicted by Volatile Infection.",  --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_volatileInfectionFade = "Volatile Infection fades from (.+).",  --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_volatileInfection = " 快速传染",
     msg_volatileInfection = "快速传染 - 净化疾病！",
 
@@ -205,15 +184,16 @@ function module:OnEnable()
 	
 	self:RegisterEvent("UNIT_HEALTH")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_tailSweepYou, trigger_noxiousBreathYou
+	self:RegisterCombatLog("SPELL_DAMAGE", "Tail Sweep", "TailSweepEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Sleep", "DreamFogEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Sleep", "DreamFogFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Noxious Breath", "NoxiousBreathEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED_DOSE", "Noxious Breath", "NoxiousBreathStackEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Noxious Breath", "NoxiousBreathFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Volatile Infection", "VolatileInfectionEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Volatile Infection", "VolatileInfectionFadeEvent")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_dreamFogYou, trigger_noxiousBreathStackYou, trigger_volatileInfectionYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_noxiousBreathOther, trigger_noxiousBreathStackOther, trigger_volatileInfectionOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_noxiousBreathOther, trigger_noxiousBreathStackOther, trigger_volatileInfectionOther
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_dreamFogYouFade, trigger_noxiousBreathFade, trigger_volatileInfectionFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_noxiousBreathFade, trigger_volatileInfectionFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_noxiousBreathFade, trigger_volatileInfectionFade
 	
 	
 	self:ThrottleSync(0.1, syncName.noxiousBreath)
@@ -271,50 +251,54 @@ function module:UNIT_HEALTH(msg)
 	end
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_noxiousBreathYou"]) then
-		self:Sync(syncName.noxiousBreath .. " " .. UnitName("Player"))
-	elseif string.find(msg, L["trigger_noxiousBreathOther"]) then
-		local _,_,noxiousBreathPlayer = string.find(msg, L["trigger_noxiousBreathOther"])
-		self:Sync(syncName.noxiousBreath .. " " .. noxiousBreathPlayer)
-	end
-	
-	if string.find(msg, L["trigger_tailSweepYou"]) and self.db.profile.tailsweep then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:TailSweepEvent(ev)
+	if ev.sourceName == self.translatedName and ev.destGUID and ev.destGUID == UnitGUID("player") and self.db.profile.tailsweep then
 		self:TailSweep()
-	
-	elseif msg == L["trigger_dreamFogYou"] and self.db.profile.dreamfog then
+	end
+end
+
+-- Dream Fog puts you to Sleep
+function module:DreamFogEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") and self.db.profile.dreamfog then
 		self:DreamFog()
-	elseif msg == L["trigger_dreamFogYouFade"] and self.db.profile.dreamfog then
+	end
+end
+
+function module:DreamFogFadeEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") and self.db.profile.dreamfog then
 		self:DreamFogFade()
-	
-	elseif string.find(msg, L["trigger_noxiousBreathStackYou"]) then
-		local _,_,stacksQty,_ = string.find(msg, L["trigger_noxiousBreathStackYou"])
-		local stacksPlayer = UnitName("Player")
-		local stacksPlayerAndStacksQty = stacksPlayer .. " " .. stacksQty
-		self:Sync(syncName.noxiousBreathStacks.." "..stacksPlayerAndStacksQty)
-		
-	elseif string.find(msg, L["trigger_noxiousBreathStackOther"]) then
-		local _,_,stacksPlayer,stacksQty = string.find(msg, L["trigger_noxiousBreathStackOther"])
-		local stacksPlayerAndStacksQty = stacksPlayer .. " " .. stacksQty
-		self:Sync(syncName.noxiousBreathStacks.." "..stacksPlayerAndStacksQty)
-	
-	elseif string.find(msg, L["trigger_noxiousBreathFade"]) then
-		local _,_,noxiousBreathFadePlayer = string.find(msg, L["trigger_noxiousBreathFade"])
-		if noxiousBreathFadePlayer == "you" then noxiousBreathFadePlayer = UnitName("Player") end
-		self:Sync(syncName.noxiousBreathStacksFade .. " " .. noxiousBreathFadePlayer)
-	
-	
-	elseif string.find(msg, L["trigger_volatileInfectionYou"]) then
-		self:Sync(syncName.volatileInfection .. " " .. UnitName("Player"))
-	
-	elseif string.find(msg, L["trigger_volatileInfectionOther"]) then
-		local _,_,volatileInfectionPlayer = string.find(msg, L["trigger_volatileInfectionOther"])
-		self:Sync(syncName.volatileInfection .. " " .. volatileInfectionPlayer)
-	
-	elseif string.find(msg, L["trigger_volatileInfectionFade"]) then
-		local _,_,volatileInfectionFadePlayer = string.find(msg, L["trigger_volatileInfectionFade"])
-		if volatileInfectionFadePlayer == "you" then volatileInfectionFadePlayer = UnitName("Player") end
-		self:Sync(syncName.volatileInfectionFade .. " " .. volatileInfectionFadePlayer)
+	end
+end
+
+function module:NoxiousBreathEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.noxiousBreath .. " " .. ev.destName)
+	end
+end
+
+function module:NoxiousBreathStackEvent(ev)
+	if ev.destName and ev.amount and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.noxiousBreath .. " " .. ev.destName)
+		self:Sync(syncName.noxiousBreathStacks .. " " .. ev.destName .. " " .. ev.amount)
+	end
+end
+
+function module:NoxiousBreathFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.noxiousBreathStacksFade .. " " .. ev.destName)
+	end
+end
+
+function module:VolatileInfectionEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.volatileInfection .. " " .. ev.destName)
+	end
+end
+
+function module:VolatileInfectionFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.volatileInfectionFade .. " " .. ev.destName)
 	end
 end
 

@@ -235,23 +235,13 @@ function module:UnitDied(ev)
 end
 
 function module:SpiderAddCheck()
-	if UnitName("target") == "Spawn of Mar'li" and not UnitIsDeadOrGhost("target") and UnitExists("target") then
+	local token = BigWigs:FindUnit("Spawn of Mar'li")
+	if token then
 		self:CancelScheduledEvent("MarliSpiderAddCheck")
-		if (IsRaidLeader() or IsRaidOfficer()) then
-			SetRaidTarget("target",8)
+		if IsRaidLeader() or IsRaidOfficer() then
+			SetRaidTarget(token, 8)
 		end
 		self:Sync(syncName.spidersSpawn)
-	else
-		for i = 1,GetNumRaidMembers() do
-			if UnitName("Raid"..i.."target") == "Spawn of Mar'li" and not UnitIsDeadOrGhost("Raid"..i.."target") and UnitExists("Raid"..i.."target") then
-				self:CancelScheduledEvent("MarliSpiderAddCheck")
-				if (IsRaidLeader() or IsRaidOfficer()) then
-					SetRaidTarget("Raid"..i.."target",8)
-				end
-				self:Sync(syncName.spidersSpawn)
-				break
-			end
-		end
 	end
 end
 

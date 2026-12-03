@@ -6,6 +6,7 @@
 local module, L = BigWigs:ModuleDeclaration("King Gordok", "Dire Maul")
 
 module.revision = 20002
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"stomp", "ms", "charge", "bosskill"}
 module.zonename = {
@@ -144,12 +145,9 @@ L:RegisterTranslations("deDE", function() return {
 
 -- called after module is enabled
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED", "SPELL_AURA_APPLIED"}, "War Stomp", "WarStompEvent")
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED", "SPELL_AURA_APPLIED"}, "Mortal Strike", "MortalStrikeEvent")
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED"}, "Charge", "ChargeEvent")
 	self:ThrottleSync(5, syncName.warStomp)
 	self:ThrottleSync(5, syncName.mortalStrike)
 	self:ThrottleSync(5, syncName.charge)
@@ -187,12 +185,21 @@ end
 --      Event Handlers	    --
 ------------------------------
 
-function module:Event(msg)
-	if string.find(msg, "War Stomp") then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+function module:WarStompEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.warStomp)
-	elseif string.find(msg, "Mortal Strike") then
+	end
+end
+
+function module:MortalStrikeEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.mortalStrike)
-	elseif string.find(msg, "Charge") then
+	end
+end
+
+function module:ChargeEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.charge)
 	end
 end

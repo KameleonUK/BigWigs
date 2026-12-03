@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Concavius", "Desolace")
 
 module.revision = 30094
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"addhp", -1, "shadowshock", "manaburn", "voidbolt", -1, "veilofshadow", "piercingshadow", -1, "vacuum", "bosskill"}
 module.zonename = {
@@ -45,34 +46,23 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage = "Let the void claim you...", --CHAT_MSG_MONSTER_YELL
 	
 		--yells "Bask in the power of the infinite void!", happens at 30%, only gains Shadowform (1)?
-	trigger_p2 = "Concavius gains Shadowform", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
-	trigger_shadowShock = "Concavius's Shadow Shock", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	bar_shadowShock = "Shadow Shock CD",
 	msg_shadowShocking = "Concavius < 30%: No Mana Burn -> Casting Shadow Shocks and More Piercing Shadows",
 	
 	--Mana Burn / Disorient
 	trigger_manaBurnCd = "Perish.", --CHAT_MSG_MONSTER_YELL
-	trigger_manaBurnAfflic = "afflicted by Mana Burn", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	bar_manaBurnCd = "Mana Burn CD",
 	bar_manaBurnAfflic = "Disorient",
 	msg_manaBurn3 = "Mana Burn in 3sec - Hide!",
 	
-	trigger_veilOfShadow_you = "You are afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_veilOfShadow_other = "(.+) is afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-	trigger_veilOfShadow_fade = "Veil of Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_veilOfShadow = "Veil of Shadow",
 	msg_veilOfShadow = "Veil of Shadow - Decurse!",
 	
 		--2.6 - 3.2k dmg, 4.35 - 4.5sec cast, 9-12sec cd
-	trigger_voidBolt = "Concavius begins to cast Void Bolt.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_voidBoltCd = "Void Bolt CD",
 	bar_voidBoltCast = "Casting Void Bolt",
 	
-	trigger_piercingShadow_cast = "Concavius begins to cast Piercing Shadow.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
-	trigger_piercingShadow_you = "You are afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_piercingShadow_other = "(.+) is afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-	trigger_piercingShadow_fade = "Piercing Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_piercingShadowCd = "Piercing Shadow CD",
 	bar_piercingShadowCast = "Casting Piercing Shadow",
 	bar_piercingShadowAfflic = "Piercing Shadow",
@@ -133,34 +123,23 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_engage = "Let the void claim you...", --CHAT_MSG_MONSTER_YELL
 	
 		--yells "Bask in the power of the infinite void!", happens at 30%, only gains Shadowform (1)?
-	trigger_p2 = "Concavius gains Shadowform", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
-	trigger_shadowShock = "Concavius's Shadow Shock", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	bar_shadowShock = "暗影震击冷却",
 	msg_shadowShocking = "空卡维斯 < 30%: 不再使用法力燃烧 -> 施放暗影震击和更多刺骨暗影",
 	
 	--Mana Burn / Disorient
 	trigger_manaBurnCd = "Perish.", --CHAT_MSG_MONSTER_YELL
-	trigger_manaBurnAfflic = "afflicted by Mana Burn", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	bar_manaBurnCd = "法力燃烧冷却",
 	bar_manaBurnAfflic = "失神",
 	msg_manaBurn3 = "法力燃烧将在3秒后出现 - 快躲开!",
 	
-	trigger_veilOfShadow_you = "You are afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_veilOfShadow_other = "(.+) is afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-	trigger_veilOfShadow_fade = "Veil of Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_veilOfShadow = "暗影迷雾",
 	msg_veilOfShadow = "暗影迷雾 - 快解诅咒!",
 	
 		--2.6 - 3.2k dmg, 4.35 - 4.5sec cast, 9-12sec cd
-	trigger_voidBolt = "Concavius begins to cast Void Bolt.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_voidBoltCd = "虚空箭冷却",
 	bar_voidBoltCast = "正在施放虚空箭",
 	
-	trigger_piercingShadow_cast = "Concavius begins to cast Piercing Shadow.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
-	trigger_piercingShadow_you = "You are afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_piercingShadow_other = "(.+) is afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-	trigger_piercingShadow_fade = "Piercing Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_piercingShadowCd = "刺骨暗影冷却",
 	bar_piercingShadowCast = "正在施放刺骨暗影",
 	bar_piercingShadowAfflic = "刺骨暗影",
@@ -274,19 +253,20 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_engage, trigger_manaBurnCd, trigger_someoneDies, trigger_tp, trigger_vacuum
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_p2
+	self:RegisterCombatLog({"SWING_DAMAGE", "SWING_MISSED", "SPELL_DAMAGE", "SPELL_CAST_START", "SPELL_CAST_SUCCESS"}, nil, "AddSeenEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Shadowform", "ShadowformEvent")
+	self:RegisterCombatLog({"SPELL_CAST_SUCCESS", "SPELL_DAMAGE", "SPELL_MISSED"}, "Shadow Shock", "ShadowShockEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Mana Burn", "ManaBurnEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Veil of Shadow", "VeilOfShadowEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Veil of Shadow", "VeilOfShadowFadeEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Void Bolt", "VoidBoltEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Piercing Shadow", "PiercingShadowCastEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Piercing Shadow", "PiercingShadowEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Piercing Shadow", "PiercingShadowFadeEvent")
+	self:RegisterCombatLog("UNIT_DIED", nil, "UnitDied")
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_shadowShock
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_shadowShock
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_shadowShock, trigger_voidBolt, trigger_piercingShadow_cast
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_shadowBoltStack_you, trigger_veilOfShadow_you, trigger_piercingShadow_you
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_shadowBoltStack_other, trigger_veilOfShadow_other, trigger_piercingShadow_other
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_shadowBoltStack_other, trigger_veilOfShadow_other, trigger_piercingShadow_other
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_shadowBoltStack_fade, trigger_veilOfShadow_fade, trigger_piercingShadow_fade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_shadowBoltStack_fade, trigger_veilOfShadow_fade, trigger_piercingShadow_fade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_shadowBoltStack_fade, trigger_veilOfShadow_fade, trigger_piercingShadow_fade
 	
 	
 	self:ThrottleSync(30, syncName.gozzoAlive)
@@ -358,17 +338,14 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	end
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	BigWigs:CheckForBossDeath(msg, self)
-	
-	if (msg == string.format(UNITDIESOTHER, "Gozzo")) then
+-- UNIT_DIED: Gozzo and Liang (Concavius's own death comes from the core)
+function module:UnitDied(ev)	
+	if ev.destName == "Gozzo" then
 		self:Sync(syncName.gozzoDead)
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Liang")) then
+	elseif ev.destName == "Liang" then
 		self:Sync(syncName.liangDead)
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Concavius"))then
-		self:SendBossDeathSync()
 	end
 end
 
@@ -398,54 +375,69 @@ function module:CheckAddHP()
 	end
 end
 
-function module:Event(msg)
-	if string.find(msg, "Gozzo") and gozzoDead == nil then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+-- Gozzo or Liang showing up in the combat log means they are alive and fighting
+function module:AddSeenEvent(ev)
+	local gozzo = ev.sourceName == "Gozzo" or ev.destName == "Gozzo"
+	local liang = ev.sourceName == "Liang" or ev.destName == "Liang"
+	if gozzo and gozzoDead == nil then
 		self:Sync(syncName.gozzoAlive)
-		
-	elseif string.find(msg, "Liang") and liangDead == nil then
+	elseif liang and liangDead == nil then
 		self:Sync(syncName.liangAlive)
-	
-	elseif string.find(msg, L["trigger_p2"]) then
-		self:Sync(syncName.shadowShock)
-	elseif string.find(msg, L["trigger_shadowShock"]) then
-		self:Sync(syncName.shadowShock)
-		
-	elseif string.find(msg, L["trigger_manaBurnAfflic"]) then
-		self:Sync(syncName.manaBurnAfflic)
-	
-	
-	elseif string.find(msg, L["trigger_veilOfShadow_you"]) then
-		self:Sync(syncName.veilOfShadow .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_veilOfShadow_other"]) then
-		local _, _, veilPlayer, _ = string.find(msg, L["trigger_veilOfShadow_other"])
-		self:Sync(syncName.veilOfShadow .. " " .. veilPlayer)
-		
-	elseif string.find(msg, L["trigger_veilOfShadow_fade"]) then
-		local _, _, veilFadePlayer, _ = string.find(msg, L["trigger_veilOfShadow_fade"])
-		if veilFadePlayer == "you" then veilFadePlayer = UnitName("Player") end
-		self:Sync(syncName.veilOfShadowFade .. " " .. veilFadePlayer)
-	
-	
-	elseif string.find(msg, L["trigger_voidBolt"]) then
-		self:Sync(syncName.voidBolt)
-		
+	end
+end
 
-	elseif msg == L["trigger_piercingShadow_cast"] then
+function module:ShadowformEvent(ev)
+	if ev.destName == self.translatedName then
+		self:Sync(syncName.shadowShock)
+	end
+end
+
+function module:ShadowShockEvent(ev)
+	if ev.sourceName == self.translatedName then
+		self:Sync(syncName.shadowShock)
+	end
+end
+
+function module:ManaBurnEvent(ev)
+	if BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.manaBurnAfflic)
+	end
+end
+
+function module:VeilOfShadowEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.veilOfShadow .. " " .. ev.destName)
+	end
+end
+
+function module:VeilOfShadowFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.veilOfShadowFade .. " " .. ev.destName)
+	end
+end
+
+function module:VoidBoltEvent(ev)
+	if ev.sourceName == self.translatedName then
+		self:Sync(syncName.voidBolt)
+	end
+end
+
+function module:PiercingShadowCastEvent(ev)
+	if ev.sourceName == self.translatedName then
 		self:Sync(syncName.piercingShadowCast)
-	
-	elseif string.find(msg, L["trigger_piercingShadow_you"]) then
-		self:Sync(syncName.piercingShadowAfflic .. " " .. UnitName("Player"))
-		
-	elseif string.find(msg, L["trigger_piercingShadow_other"]) then
-		local _, _, piercingShadowPlayer, _ = string.find(msg, L["trigger_piercingShadow_other"])
-		self:Sync(syncName.piercingShadowAfflic .. " " .. piercingShadowPlayer)
-		
-	elseif string.find(msg, L["trigger_piercingShadow_fade"]) then
-		local _, _, piercingShadowFadePlayer, _ = string.find(msg, L["trigger_piercingShadow_fade"])
-		if piercingShadowFadePlayer == "you" then piercingShadowFadePlayer = UnitName("Player") end
-		self:Sync(syncName.piercingShadowFade .. " " .. piercingShadowFadePlayer)	
-	
+	end
+end
+
+function module:PiercingShadowEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.piercingShadowAfflic .. " " .. ev.destName)
+	end
+end
+
+function module:PiercingShadowFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.piercingShadowFade .. " " .. ev.destName)
 	end
 end
 

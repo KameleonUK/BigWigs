@@ -2,6 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Azuregos", "Azshara")
 
 module.revision = 30071
+module.combatLog = true -- triggers come from the combat log; boss death from UNIT_DIED
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"chill", "arcanevacuum", "reflection", "selfreflect", "manastorm", "frostbreath", "bosskill"}
 module.zonename = {
@@ -38,9 +39,6 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	--increasing the time between their attacks by 300%, and movement speed by 40%
-	trigger_chillYou = "You are afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_chillOther = "(.+) is afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_chillFade = "Chill fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_chillCd = "Chill CD",
 	bar_chillAfflic = " Chilled",
 	msg_chill = "Chill - Dispel the Tank first!",
@@ -53,24 +51,17 @@ L:RegisterTranslations("enUS", function() return {
 	msg_arcaneVacuum = "Arcane Vacuum - Teleport + Aggro Wipe on close players only!",
 	
 	--can be dispelled by felhunter, reflects spells
-	trigger_reflection = "Azuregos gains Reflection.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_reflectionFade = "Reflection fades from Azuregos.", --CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_reflectionCd = "Reflection CD",
 	bar_reflection = "Reflection!",
 	msg_reflectionUp = "Reflection - Stop Casting!",
 	msg_reflectionFade = "Reflection Faded",
 	
-	trigger_reflectYou = "Your (.+) is reflected back by Azuregos.", --CHAT_MSG_SPELL_SELF_DAMAGE
 	msg_reflectYou = "Spell Reflect - Stop Killing Yourself!",
 	
 	--Blizzard-like AoE but burns mana
-	trigger_manaStormYou = "You are afflicted by Manastorm.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_manaStormYouFade = "Manastorm fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 	msg_manaStorm = "Move away from Mana Storm!",
 	
 	--Frontal Cone, Dmg + slowMove + ManaBurn
-	trigger_frostBreathYou = "Azuregos's Frost Breath hits you for", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
-	trigger_frostBreathCast = "Azuregos begins to perform Frost Breath.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_frostBreathCd = "Frost Breath CD",
 	bar_frostBreathCast = "Casting Frost Breath!",
 	msg_frostBreath = "Frost Breath = Mana Burn... Don't stand in front!",
@@ -110,9 +101,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	
 	--increasing the time between their attacks by 300%, and movement speed by 40%
-	trigger_chillYou = "You are afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_chillOther = "(.+) is afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_chillFade = "Chill fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_chillCd = "冰寒 CD",
     bar_chillAfflic = " 受冰寒影响",
     msg_chill = "冰寒 - 首先驱散坦克！",
@@ -125,24 +113,17 @@ L:RegisterTranslations("zhCN", function() return {
     msg_arcaneVacuum = "奥术真空 - 传送 + 只对近战玩家清除仇恨！",
 	
 	--can be dispelled by felhunter, reflects spells
-	trigger_reflection = "Azuregos gains Reflection.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_reflectionFade = "Reflection fades from Azuregos.", --CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_reflectionCd = "反射 CD",
     bar_reflection = "反射！",
     msg_reflectionUp = "反射 - 停止施法！",
     msg_reflectionFade = "反射消失",
 	
-	trigger_reflectYou = "Your (.+) is reflected back by Azuregos.", --CHAT_MSG_SPELL_SELF_DAMAGE
     msg_reflectYou = "法术反射 - 停止自残！",
 	
 	--Blizzard-like AoE but burns mana
-	trigger_manaStormYou = "You are afflicted by Manastorm.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_manaStormYouFade = "Manastorm fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
     msg_manaStorm = "远离法力风暴！",
 	
 	--Frontal Cone, Dmg + slowMove + ManaBurn
-	trigger_frostBreathYou = "Azuregos's Frost Breath hits you for", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
-	trigger_frostBreathCast = "Azuregos begins to perform Frost Breath.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_frostBreathCd = "冰霜吐息 CD",
     bar_frostBreathCast = "施放冰霜吐息！",
     msg_frostBreath = "冰霜吐息 = 法力燃烧... 不要站在前面！",
@@ -203,20 +184,19 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_arcaneVacuum
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_chillYou, trigger_manaStormYou
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_chillOther
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_chillOther
+	self:RegisterCombatLog("SPELL_MISSED", nil, "ReflectEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Chill", "ChillEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Chill", "ChillFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Reflection", "ReflectionEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Reflection", "ReflectionFadeEvent")
+	self:RegisterCombatLog("SPELL_AURA_APPLIED", "Manastorm", "ManaStormEvent")
+	self:RegisterCombatLog("SPELL_AURA_REMOVED", "Manastorm", "ManaStormFadeEvent")
+	self:RegisterCombatLog("SPELL_DAMAGE", "Frost Breath", "FrostBreathHitEvent")
+	self:RegisterCombatLog("SPELL_CAST_START", "Frost Breath", "FrostBreathCastEvent")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_chillFade, trigger_manaStormYouFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_chillFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_chillFade, trigger_reflectionFade
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_reflection
 
-	self:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE", "Event") --trigger_reflectYou
 
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_frostBreathYou
-	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_frostBreathCast
 	
 	
 	self:ThrottleSync(0.1, syncName.chill)
@@ -253,82 +233,66 @@ end
 function module:OnDisengage()
 end
 
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("Target") and UnitAffectingCombat("Target") then
-				local target = UnitName("Target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
-end
-
 function module:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L["trigger_arcaneVacuum"] then
 		self:Sync(syncName.arcaneVacuum)
 	end
 end
 
-function module:Event(msg)
-	if string.find(msg, L["trigger_reflectYou"]) and not string.find(msg, "Elemental Vulnerability") and not string.find(msg, "Fire Strike") and self.db.profile.selfreflect then
+-- combat log handlers; ev is described at RegisterCombatLog in Core.lua
+-- one of your spells reflected
+function module:ReflectEvent(ev)
+	local spell = ev.spellName or ""
+	if ev.missType == "REFLECT" and ev.destName == self.translatedName and ev.sourceGUID == UnitGUID("player")
+		and spell ~= "Elemental Vulnerability" and spell ~= "Fire Strike" and self.db.profile.selfreflect then
 		self:SelfReflect()
 	end
-	
-	
-	if msg == L["trigger_chillYou"] then
-		self:Sync(syncName.chill)
-		
-	elseif string.find(msg, L["trigger_chillOther"]) then
-		local _,_, chillPlayer, _ = string.find(msg, L["trigger_chillOther"])
-		self:Sync(syncName.chill .. " " .. chillPlayer)
-	
-	elseif string.find(msg, L["trigger_chillFade"]) then
-		local _,_, chillFadePlayer, _ = string.find(msg, L["trigger_chillFade"])
-		if chillFadePlayer == "you" then chillFadePlayer = UnitName("Player") end
-		self:Sync(syncName.chillFade .. " " .. chillFadePlayer)
-	
+end
 
-	elseif string.find(msg, L["trigger_reflection"]) then
+function module:ChillEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.chill .. " " .. ev.destName)
+	end
+end
+
+function module:ChillFadeEvent(ev)
+	if ev.destName and BigWigs:IsGroupMember(ev.destFlags) then
+		self:Sync(syncName.chillFade .. " " .. ev.destName)
+	end
+end
+
+function module:ReflectionEvent(ev)
+	if ev.destName == self.translatedName then
 		self:Sync(syncName.reflection)
-	elseif string.find(msg, L["trigger_reflectionFade"]) then
-		self:Sync(syncName.reflectionFade)
-	
-	elseif string.find(msg, L["trigger_manaStormYou"]) and self.db.profile.manastorm then
-		self:ManaStorm()
-	elseif string.find(msg, L["trigger_manaStormYouFade"]) and self.db.profile.manastorm then
-		self:ManaStormFade()
+	end
+end
 
-	elseif string.find(msg, L["trigger_frostBreathYou"]) and self.db.profile.frostbreath then
+function module:ReflectionFadeEvent(ev)
+	if ev.destName == self.translatedName then
+		self:Sync(syncName.reflectionFade)
+	end
+end
+
+function module:ManaStormEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") and self.db.profile.manastorm then
+		self:ManaStorm()
+	end
+end
+
+function module:ManaStormFadeEvent(ev)
+	if ev.destGUID and ev.destGUID == UnitGUID("player") and self.db.profile.manastorm then
+		self:ManaStormFade()
+	end
+end
+
+function module:FrostBreathHitEvent(ev)
+	if ev.sourceName == self.translatedName and ev.destGUID and ev.destGUID == UnitGUID("player") and self.db.profile.frostbreath then
 		self:FrostBreathYou()
-	elseif string.find(msg, L["trigger_frostBreathCast"]) and self.db.profile.frostbreath then
+	end
+end
+
+function module:FrostBreathCastEvent(ev)
+	if ev.sourceName == self.translatedName and self.db.profile.frostbreath then
 		self:Sync(syncName.frostBreath)
 	end
 end
@@ -447,7 +411,7 @@ function module:FrostBreath()
 end
 
 function module:FrostBreathYou()
-	if UnitName("Target") == "Azuregos" and UnitName("TargetTarget") == UnitName("Player") then
+	if BigWigs:IsTargetingMe("Azuregos") then
 		return
 	end
 	

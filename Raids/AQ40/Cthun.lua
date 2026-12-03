@@ -711,16 +711,7 @@ function module:CheckTarget()
 	if phase == "phase2" then
 		enemy = "Giant Eye Tentacle"
 	end
-	if UnitName("Target") == enemy then
-		newtarget = UnitName("TargetTarget")
-	else
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("Raid" .. i .. "Target") == enemy then
-				newtarget = UnitName("Raid" .. i .. "TargetTarget")
-				break
-			end
-		end
-	end
+	newtarget = BigWigs:TargetOf(enemy)
 	if newtarget then
 		eyeTarget = newtarget
 	end
@@ -940,15 +931,9 @@ end
 
 function module:CheckTentacleHP()
 	local health
-	if UnitName("Target") == "Flesh Tentacle" and not UnitIsDeadOrGhost("Target") then
-		health = math.floor(UnitHealth("Target") / UnitHealthMax("Target") * 100)
-	else
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("Raid" .. i .. "Target") == "Flesh Tentacle" and not UnitIsDeadOrGhost("Raid" .. i .. "Target") then
-				health = math.floor(UnitHealth("Raid" .. i .. "Target") / UnitHealthMax("Raid" .. i .. "Target") * 100)
-				break
-			end
-		end
+	local token = BigWigs:FindUnit("Flesh Tentacle")
+	if token and UnitHealthMax(token) > 0 then
+		health = math.floor(UnitHealth(token) / UnitHealthMax(token) * 100)
 	end
 
 	if secondTentacleLowWarn == true and health and health >= 20 then

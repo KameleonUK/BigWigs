@@ -144,21 +144,8 @@ function module:Sacrifice(rest)
 		self:WarningSign(icon.sacrifice, 0.7)
 	end
 	
-	local bwPlayerIsAttacking = nil
-	if IsRaidLeader() or IsRaidOfficer() then
-		if BigWigs:PlayerClass() ~= "ROGUE" and BigWigs:PlayerClass() ~= "DRUID" then
-			if PlayerFrame.inCombat then
-				bwPlayerIsAttacking = true
-			end
-			
-			TargetByName(rest,true)
-			SetRaidTarget("target",8)
-			TargetLastTarget()
-			if bwPlayerIsAttacking then
-				AttackTarget()
-			end
-		end
-	end
+	-- mark the sacrificed player Skull (raid leader or officer)
+	BigWigs:MarkUnit(rest, 8)
 	
 	self:Bar(L["nextlarva_bar"], timer.larvacd, icon.sacrifice, true, "white")
 end
